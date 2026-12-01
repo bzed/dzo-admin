@@ -21,11 +21,11 @@ Layout: `src/DZOAdmin/` is the PBO root (`$PBOPREFIX$` = `DZOAdmin`).
 | `4_World` | `Hooks.c` | vehicle/effect-area registries, class watch rules |
 | | `Drivers.c` | the last driver of each vehicle (`driver`, `driver_name`, `driven_ago`; hello feature `driver`) |
 | | `Garage.c` | the vehicles stored in the Expansion virtual garage (`stored`, `stored_by`, `territory_id`, `owners`, `broken`; hello feature `garage`) |
-| | `Flags.c` | territory flags and Expansion territories as markers |
-| | `Rebuilt.c` | rebuilt houses and wells (layers `Rebuilt houses`, `Rebuilt wells`, with the decay time as ttl) and the tunnel entrances (layer `Tunnel entrances`, another colour with a usable ladder) |
+| | `Flags.c` | territory flags and Expansion territories as markers, with the class of the flag and the territory owner as props |
+| | `Rebuilt.c` | rebuilt houses and wells (layers `Rebuilt houses`, `Rebuilt wells`, with the decay time as ttl, and the class of the building as a prop) and the tunnel entrances (layer `Tunnel entrances`, another colour with a usable ladder) |
 | | `Sandstorm.c` | an active sandstorm, sampled as light and heavy rectangles on the layer `Sandstorm` plus a centre marker |
 | | `Feed.c` | the event feed: buffer, kills and deaths, joins and leaves |
-| | `FeedHooks.c` | the event feed: base building, raids, flags, stashes |
+| | `FeedHooks.c` | the event feed: base building, part repairs, raids, flags, stashes |
 | | `World.c` | state readers and the admin actions |
 | `5_Mission` | `Service.c` | the sync loop, started from `MissionServer.OnInit` |
 
@@ -83,7 +83,7 @@ Every event has the fields of `DZOAdminFeedEvent` (`Proto.c`); the ones a kind d
 | `kill` | the killer, an Expansion AI has `ai` and the name `AI "Frida" (faction)` (its own name and faction, each when it has one) | target = the victim (`target_*`), `weapon` (display name; `fists`; the vehicle for a road kill), `distance` in metres (0 for melee and vehicles), position of the victim |
 | `death` | none | target = the victim, `cause`: `self` (starved, bled, drowned, suicide), `infected`, `animal`, `explosion`, `vehicle` (no driver), `other`; `object` = class of the killer object |
 | `connect`, `disconnect` | the player, position of the player | |
-| `build`, `dismantle`, `destroy` | the player (none when nothing player-driven destroyed the part) | `object` = part, `text` = class of the base object, position of the object. A raid is one `destroy`; the parts that fall with it are not reported |
+| `build`, `repair`, `dismantle`, `destroy` | the player (none when nothing player-driven destroyed the part) | `object` = part, `text` = class of the base object, position of the object, `oid` = the id the object has on the map (a territory flag and a rebuilt house have one, a fence does not). A raid is one `destroy`; the parts that fall with it are not reported |
 | `lock_cut` | the player | `weapon` = tool, `text` = the fence. The vanilla action is deprecated in 1.30 and no item offers it; mods that bring it back are reported |
 | `flag_raised`, `flag_lowered` | the player | `object` = the flag pole class, `text` = the flag cloth class. dzo's own `flag_raise` is in dzo's audit log instead |
 | `stash_buried`, `stash_dug_up` | the player | `object` = the stashed item's class |
@@ -113,6 +113,26 @@ car, motorbike and boat (`OnDriverEnter`; passengers do not count) and reports i
 `driver_name` and `driven_ago` (seconds; 0 while that player sits there). Nothing is stored on the vehicles, so their
 persistence is unchanged, and the memory is empty after a server restart (dzo keeps the record). See the dzo README,
 "Status".
+
+Builders and repairs (0.9.0, hello feature `builders`): the mod reports the parts a player builds and repairs, and
+the object they belong to, so that dzo can keep who built a base and who last worked on it.
+
+- A part built on a rebuilt map house or well (the 1.30 rebuilding) is a `build` event. The building's construction
+  is a `Rebuilding`, not a `BaseBuildingBase`, so `BaseBuildingBase.OnPartBuiltServer` does not see it; the hook is
+  `Rebuilding.BuildPartServerEx`. Utility parts are skipped, as the game does. This needs no player ahead of the
+  build: the hook reports what the game built.
+- A part a player repairs is the new kind `repair`, from `ActionRepairPart.OnFinishProgressServer`. It covers a
+  house, a flag, a fence and a watchtower; the part is read the way the vanilla action reads it, from the
+  components of the target under the cursor.
+- A `build` and a `repair` carry `oid`, the id the object has on the map: the id of its marker, `f` and the
+  persistent id of a flag or `r` and the persistent id of a building. A flag or a building without a persistent
+  id gets its class and place instead (`fTerritoryFlag@7320,7412`), the way the markers do it. A fence, a
+  watchtower and a tent carry no `oid`.
+
+The flag marker of an Expansion territory also carries the owner of the territory: `owner_id` is the BI GUID of
+that player (the hashed Steam ID `PlayerIdentity.GetId()` reports) and `owner_name` the name of that member,
+when the territory has such a member. A flag marker carries the class of its flag in the prop `type`
+(`DayZed_TerritoryFlag` for a flag of a subclass), and a rebuilt house marker the class of the building.
 
 Enforce Script reminders from the boot: `proto` and `out` are reserved words
 (even as field or parameter names), `EntityAI` is an engine class and cannot be

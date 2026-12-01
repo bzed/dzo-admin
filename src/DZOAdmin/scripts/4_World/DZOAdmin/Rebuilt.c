@@ -212,6 +212,7 @@ class DZOAdminRebuilt
 			m.props = new array<ref DZOAdminKV>;
 			m.visibility = "operator";
 			m.source = "rebuilt";
+			Prop(m, "type", b.GetType());
 			Prop(m, "parts", built.ToString() + "/" + total.ToString());
 			if (weakest != "")
 			{
