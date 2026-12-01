@@ -180,6 +180,7 @@ class DZOAdminService
 			s.world = world;
 			s.features = new array<string>;
 			s.features.Insert("driver");
+			s.features.Insert("builders");
 #ifdef EXPANSIONMODCORE
 			s.features.Insert("expansion");
 #endif
