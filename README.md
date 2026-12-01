@@ -21,7 +21,7 @@ Layout: `src/DZOAdmin/` is the PBO root (`$PBOPREFIX$` = `DZOAdmin`).
 | `4_World` | `Hooks.c` | vehicle/effect-area registries, class watch rules |
 | | `Drivers.c` | the last driver of each vehicle (`driver`, `driver_name`, `driven_ago`; hello feature `driver`) |
 | | `Garage.c` | the vehicles stored in the Expansion virtual garage (`stored`, `stored_by`, `territory_id`, `owners`, `broken`; hello feature `garage`) |
-| | `Flags.c` | territory flags and Expansion territories as markers, with the territory owner as a prop |
+| | `Flags.c` | territory flags and Expansion territories as markers, with the class of the flag and the territory owner as props |
 | | `Rebuilt.c` | rebuilt houses and wells (layers `Rebuilt houses`, `Rebuilt wells`, with the decay time as ttl, and the class of the building as a prop) and the tunnel entrances (layer `Tunnel entrances`, another colour with a usable ladder) |
 | | `Sandstorm.c` | an active sandstorm, sampled as light and heavy rectangles on the layer `Sandstorm` plus a centre marker |
 | | `Feed.c` | the event feed: buffer, kills and deaths, joins and leaves |
@@ -131,7 +131,8 @@ the object they belong to, so that dzo can keep who built a base and who last wo
 
 The flag marker of an Expansion territory also carries the owner of the territory: `owner_id` is the BI GUID of
 that player (the hashed Steam ID `PlayerIdentity.GetId()` reports) and `owner_name` the name of that member,
-when the territory has such a member. A rebuilt house marker carries the class of the building in the prop `type`.
+when the territory has such a member. A flag marker carries the class of its flag in the prop `type`
+(`DayZed_TerritoryFlag` for a flag of a subclass), and a rebuilt house marker the class of the building.
 
 Enforce Script reminders from the boot: `proto` and `out` are reserved words
 (even as field or parameter names), `EntityAI` is an engine class and cannot be

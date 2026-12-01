@@ -87,6 +87,9 @@ class DZOAdminFlags
 			m.props = new array<ref DZOAdminKV>;
 			m.visibility = "operator";
 			m.source = "flags";
+			// The class of the flag, so that dzo finds the flag's record again when its id changes: a flag of a
+			// subclass (DayZed_TerritoryFlag) is not a plain TerritoryFlag.
+			Prop(m, "type", f.GetType());
 			// A ttl of 0 means "no expiry" on the wire, so an expired refresher is a prop.
 			if (f.m_RefresherTimeRemaining > 0)
 				m.ttl = f.m_RefresherTimeRemaining;
