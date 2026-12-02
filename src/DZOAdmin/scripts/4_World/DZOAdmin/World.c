@@ -796,8 +796,9 @@ class DZOAdminWorld
 	}
 
 	// DayZ 1.30 crashes the server about 19 seconds after the ObjectDelete of a vehicle a player sits in
-	// (reproduced twice on a stable 1.30 server). A vehicle with crew inside is therefore never deleted,
-	// whatever the command asks for.
+	// (reproduced twice on a stable 1.30 server; Bohemia tracks the crash as
+	// https://report.bistudio.com/issues/DZG-3111, and it must be fixed in DayZ). A vehicle with crew
+	// inside is therefore never deleted, whatever the command asks for.
 	static string VehicleDelete(DZOAdminCommand c)
 	{
 		CarScript car = FindVehicle(c.vehicle);

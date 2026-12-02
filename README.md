@@ -109,7 +109,8 @@ of `kind` `"motorbike"` (cars are `"car"`) and can be repaired (fuel only) and d
 Expansion (`ExpansionBoatScript` is a `CarScript`); a boat that is spawned or moved is put on the water surface.
 
 Never delete a vehicle with crew inside (0.9.1): DayZ 1.30 crashes the server a few seconds after the deletion of
-a vehicle that a player sits in. So `vehicle_delete` answers `vehicle has crew inside` and deletes nothing while
+a vehicle that a player sits in. Bohemia tracks the crash as https://report.bistudio.com/issues/DZG-3111, and it
+must be fixed in DayZ. So `vehicle_delete` answers `vehicle has crew inside` and deletes nothing while
 the car, motorbike or boat has crew. The `force` field of the command stays in the protocol for older dzo
 versions and is ignored.
 
