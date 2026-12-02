@@ -108,6 +108,11 @@ work. Motorbikes (`MotorbikeScript`, which is not a `CarScript`) are reported as
 of `kind` `"motorbike"` (cars are `"car"`) and can be repaired (fuel only) and deleted; boats (`BoatScript`, also not a `CarScript`) are reported as `"boat"` the same way, and so are the boats of DayZ
 Expansion (`ExpansionBoatScript` is a `CarScript`); a boat that is spawned or moved is put on the water surface.
 
+Never delete a vehicle with crew inside (0.9.1): DayZ 1.30 crashes the server a few seconds after the deletion of
+a vehicle that a player sits in. So `vehicle_delete` answers `vehicle has crew inside` and deletes nothing while
+the car, motorbike or boat has crew. The `force` field of the command stays in the protocol for older dzo
+versions and is ignored.
+
 Last driver (0.8.0, hello feature `driver`): the mod remembers, in RAM only, who last took the driver's seat of each
 car, motorbike and boat (`OnDriverEnter`; passengers do not count) and reports it in each vehicle as `driver` (Steam ID),
 `driver_name` and `driven_ago` (seconds; 0 while that player sits there). Nothing is stored on the vehicles, so their

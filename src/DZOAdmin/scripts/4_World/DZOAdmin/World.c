@@ -795,6 +795,9 @@ class DZOAdminWorld
 		}
 	}
 
+	// DayZ 1.30 crashes the server about 19 seconds after the ObjectDelete of a vehicle a player sits in
+	// (reproduced twice on a stable 1.30 server). A vehicle with crew inside is therefore never deleted,
+	// whatever the command asks for.
 	static string VehicleDelete(DZOAdminCommand c)
 	{
 		CarScript car = FindVehicle(c.vehicle);
@@ -803,7 +806,7 @@ class DZOAdminWorld
 			MotorbikeScript bike = DZOAdminBikes.Find(c.vehicle);
 			if (bike)
 			{
-				if (!c.force && bike.IsAnyCrewPresent())
+				if (bike.HasCrew())
 					return "vehicle has crew inside";
 				GetGame().ObjectDelete(bike);
 				return "";
@@ -811,14 +814,14 @@ class DZOAdminWorld
 			BoatScript boat = DZOAdminBoats.Find(c.vehicle);
 			if (boat)
 			{
-				if (!c.force && boat.IsAnyCrewPresent())
+				if (boat.HasCrew())
 					return "vehicle has crew inside";
 				GetGame().ObjectDelete(boat);
 				return "";
 			}
 			return "vehicle not found";
 		}
-		if (!c.force && car.IsAnyCrewPresent())
+		if (car.HasCrew())
 			return "vehicle has crew inside";
 		GetGame().ObjectDelete(car);
 		return "";

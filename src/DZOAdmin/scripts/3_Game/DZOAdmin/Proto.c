@@ -140,7 +140,7 @@ class DZOAdminCommand
 	string vehicle;    // vehicle id (vehicle_move: x/z is where it goes)
 	string flag;       // flag_raise: the id of the flag (the id of its marker)
 	string scope;      // vehicle_repair: all, engine, parts, wheels, fluids, missing
-	bool force;        // vehicle_delete: even with crew inside
+	bool force;        // vehicle_delete: ignored since 0.9.1, a vehicle with crew inside is never deleted
 }
 
 // One thing that happened in the game (kills, deaths, joins, building, ...). The mod numbers them with
