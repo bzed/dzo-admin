@@ -202,9 +202,8 @@ class DZOAdminService
 #ifdef EXPANSIONMODGARAGE
 			s.features.Insert("garage");
 #endif
-#ifdef EXPANSIONMODBASEBUILDING
+			// Charge and destroy work on every flag; the member kinds need an Expansion territory.
 			s.features.Insert("base_actions");
-#endif
 			string list = "";
 			foreach (string feature : s.features)
 				list = list + " " + feature;
@@ -304,9 +303,11 @@ class DZOAdminService
 			err = DZOAdminWorld.VehicleDelete(c);
 		else if (c.kind == "flag_raise")
 			err = DZOAdminFlags.Raise(c);
-#ifdef EXPANSIONMODBASEBUILDING
 		else if (c.kind == "flag_charge")
 			err = DZOAdminBases.Charge(c, info);
+		else if (c.kind == "base_destroy")
+			err = DZOAdminBases.Destroy(c, info);
+#ifdef EXPANSIONMODBASEBUILDING
 		else if (c.kind == "territory_member_add")
 			err = DZOAdminBases.MemberAdd(c);
 		else if (c.kind == "territory_member_remove")

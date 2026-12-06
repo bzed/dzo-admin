@@ -151,7 +151,7 @@ class DZOAdminCommand
 class DZOAdminFeedEvent
 {
 	int seq;
-	string kind;       // kill, death, connect, disconnect, build, repair, dismantle, destroy, lock_cut, flag_raised, flag_lowered, stash_buried, stash_dug_up, dropped
+	string kind;       // kill, death, connect, disconnect, build, repair, dismantle, destroy, lock_cut, flag_raised, flag_lowered, stash_buried, stash_dug_up, base_destroyed, dropped
 	string steam_id;
 	string name;
 	bool ai;           // the actor is a DayZ Expansion AI
@@ -164,7 +164,7 @@ class DZOAdminFeedEvent
 	float z;
 	string weapon;     // display name of the weapon, the vehicle or the tool
 	float distance;    // metres from the shooter to the victim; 0 for melee and vehicles
-	string object;     // the class of the killer object, the part built or repaired, the stashed item
+	string object;     // the class of the killer object, the part built or repaired, the stashed item, the count of a base_destroyed
 	string cause;      // death: self, infected, animal, explosion, vehicle, other
 	string text;       // the class of the base object or flag; for dropped the number of events lost
 	// The id of the base object a build or repair happened on: the id of its map marker, the same one dzo joins

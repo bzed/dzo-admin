@@ -104,6 +104,12 @@ class DZOAdminFlags
 				m.ttl = f.m_RefresherTimeRemaining;
 			else
 				Prop(m, "refresher", "expired");
+			// The radius of the flag's base actions (a territory's size, else the refresher radius) and how
+			// many objects a running base_destroy still has to delete (absent when none runs).
+			Prop(m, "radius", "" + Math.Round(DZOAdminBases.Radius(f)));
+			int left = DZOAdminBases.Remaining(FlagId(f));
+			if (left >= 0)
+				Prop(m, "destroying", "" + left);
 #ifdef EXPANSIONMODBASEBUILDING
 			if (f.HasExpansionTerritoryInformation() && f.GetTerritory() && f.GetTerritory().GetTerritoryName() != "")
 			{

@@ -226,6 +226,19 @@ class DZOAdminFeed
 		s_Online.RemoveItem(e.steam_id);
 	}
 
+	// BaseDestroyed reports the end of a dzo base destroy: the name of the territory, how many objects went
+	// (as `object`, a string like the number of dropped events) and where the flag stood.
+	static void BaseDestroyed(string name, int count, vector pos)
+	{
+		if (!s_On)
+			return;
+		DZOAdminFeedEvent e = New("base_destroyed");
+		e.text = name;
+		e.object = count.ToString();
+		Pos(e, pos);
+		Add(e);
+	}
+
 	// ---- kills and deaths ----
 
 	protected static void Kill(DZOAdminFeedEvent e, PlayerBase killer, string weapon, float distance)
