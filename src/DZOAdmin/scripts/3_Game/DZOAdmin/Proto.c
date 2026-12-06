@@ -120,7 +120,7 @@ class DZOAdminResult
 class DZOAdminCommand
 {
 	string id;
-	string kind;       // message, teleport, player_kill, player_heal, player_fixgear, spawn_item, spawn_vehicle, vehicle_repair, vehicle_flip, vehicle_move, vehicle_delete, flag_raise
+	string kind;       // message, teleport, player_kill, player_heal, player_fixgear, spawn_item, spawn_vehicle, vehicle_repair, vehicle_flip, vehicle_move, vehicle_delete, flag_raise, flag_charge, territory_member_add, territory_member_remove, base_destroy
 	string steam_id;   // target player, "" = everyone (message), the ground at x/z (spawn_item)
 	string to_steam_id; // teleport to this player
 	string text;
@@ -138,7 +138,8 @@ class DZOAdminCommand
 	float z;
 	bool has_y;
 	string vehicle;    // vehicle id (vehicle_move: x/z is where it goes)
-	string flag;       // flag_raise: the id of the flag (the id of its marker)
+	string flag;       // flag_raise, flag_charge, territory_member_add/remove, base_destroy: the id of the flag (the id of its marker)
+	string guid;       // territory_member_add/remove: the BI GUID of the member (the hashed Steam ID Expansion keys a member by)
 	string scope;      // vehicle_repair: all, engine, parts, wheels, fluids, missing
 	bool force;        // vehicle_delete: ignored since 0.9.1, a vehicle with crew inside is never deleted
 }

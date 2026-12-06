@@ -21,7 +21,8 @@ Layout: `src/DZOAdmin/` is the PBO root (`$PBOPREFIX$` = `DZOAdmin`).
 | `4_World` | `Hooks.c` | vehicle/effect-area registries, class watch rules |
 | | `Drivers.c` | the last driver of each vehicle (`driver`, `driver_name`, `driven_ago`; hello feature `driver`) |
 | | `Garage.c` | the vehicles stored in the Expansion virtual garage (`stored`, `stored_by`, `territory_id`, `owners`, `broken`; hello feature `garage`) |
-| | `Flags.c` | territory flags and Expansion territories as markers, with the class of the flag and the territory owner as props |
+| | `Flags.c` | territory flags and Expansion territories as markers, with the class of the flag, the territory owner and one prop per member as props |
+| | `Bases.c` | the actions on an Expansion territory: codelock batteries, member add and remove (hello feature `base_actions`) |
 | | `Rebuilt.c` | rebuilt houses and wells (layers `Rebuilt houses`, `Rebuilt wells`, with the decay time as ttl, and the class of the building as a prop) and the tunnel entrances (layer `Tunnel entrances`, another colour with a usable ladder) |
 | | `Sandstorm.c` | an active sandstorm, sampled as light and heavy rectangles on the layer `Sandstorm` plus a centre marker |
 | | `Feed.c` | the event feed: buffer, kills and deaths, joins and leaves |
@@ -47,8 +48,8 @@ every `vehicles_s`, markers every `markers_s`, events every `events_s`); the
 first sync after a start has `"hello": true` and carries everything. The reply
 is `{"ok": true, "protocol": 1, "commands": [...]}`. Commands: `message`,
 `teleport`, `spawn_item`, `spawn_vehicle`, `vehicle_repair`, `vehicle_flip`, `vehicle_move`, `vehicle_delete`,
-`storedvehicle_retrieve`, `storedvehicle_move`, `flag_raise`; the field list is
-`DZOAdminCommand` in `Proto.c`. A command id the mod has already executed is
+`storedvehicle_retrieve`, `storedvehicle_move`, `flag_raise`, `flag_charge`, `territory_member_add`,
+`territory_member_remove`; the field list is `DZOAdminCommand` in `Proto.c`. A command id the mod has already executed is
 answered from memory, not executed again.
 
 Vehicles stored in DayZ Expansion's virtual garage (hello feature `garage`)
@@ -96,6 +97,35 @@ Chat is not reported by the mod: the 1.30 server scripts get no chat event. dzo 
 See `examples/marker-demo`. Three ways: class watch rules in the config (no
 code), the `DZOAdmin_Map` API behind `#ifdef DZO_ADMIN`, or JSON files in
 `$profile:dzo/admin/markers/` (read by dzo directly).
+
+## Base actions (hello feature `base_actions`, 0.10.0)
+
+The flag marker of an Expansion territory lists its members and offers four commands. All four name the flag by
+the id of its marker (`flag`) and need an Expansion territory; without one they answer `flag has no territory`
+(`flag not found` for an id no flag has). Every command with a `guid` field carries a BI GUID, the hashed Steam
+ID Expansion keys a member by (dzo derives it from the plain Steam ID).
+
+| command | fields | result |
+|---|---|---|
+| `flag_charge` | `flag` | `charged N batteries; M codelocks without battery` |
+| `territory_member_add` | `flag`, `guid`, `text` = the member's name | empty; `already a member` when the GUID is one |
+| `territory_member_remove` | `flag`, `guid` | empty; `not a member`, `the owner cannot be removed` (rank ADMIN) |
+
+A result with `ok` carries the command's own report in `message` (how many batteries it charged, how many
+objects a destroy took on); `ok` false means the command refused and `message` says why.
+
+`flag_charge` fills the battery of every vanilla `DigitalCodeLock` in the territory radius: the energy of the
+`Battery9V` in its `BatteryD` slot is set to full and its energy manager is switched on again. A lock without a
+battery stays without one and is counted (`M`). An `ExpansionCodeLock` has no battery and is not touched.
+
+`territory_member_add` adds the player as rank `MEMBER`; `territory_member_remove` removes any member but the
+owner. Both then tell the online players of the territory (and a just removed one) the new member list through
+`ExpansionTerritoryModule.UpdateClient(int, PlayerIdentity)`: Expansion's own `Send_UpdateClient` is private.
+
+The flag marker carries the props `territory_id` (the `GetTerritoryID()` of the territory) and one `member` prop
+per member, `"<BI GUID> <rank int> <name>"` (`0` member, `1` moderator, `2` owner; the GUID and the rank have no
+space, the name is the rest, so a name with spaces is fine). The flags of an Expansion territory keep
+`owner_id`/`owner_name` as before.
 
 ## Status
 

@@ -202,6 +202,9 @@ class DZOAdminService
 #ifdef EXPANSIONMODGARAGE
 			s.features.Insert("garage");
 #endif
+#ifdef EXPANSIONMODBASEBUILDING
+			s.features.Insert("base_actions");
+#endif
 			string list = "";
 			foreach (string feature : s.features)
 				list = list + " " + feature;
@@ -274,6 +277,9 @@ class DZOAdminService
 			return;
 		}
 		string err;
+		// info is what a command that went through has to say (the batteries it charged, the objects a
+		// destroy took on); it goes out as the result message of a successful command.
+		string info;
 		if (c.kind == "message")
 			err = DZOAdminWorld.Message(c);
 		else if (c.kind == "teleport")
@@ -298,6 +304,14 @@ class DZOAdminService
 			err = DZOAdminWorld.VehicleDelete(c);
 		else if (c.kind == "flag_raise")
 			err = DZOAdminFlags.Raise(c);
+#ifdef EXPANSIONMODBASEBUILDING
+		else if (c.kind == "flag_charge")
+			err = DZOAdminBases.Charge(c, info);
+		else if (c.kind == "territory_member_add")
+			err = DZOAdminBases.MemberAdd(c);
+		else if (c.kind == "territory_member_remove")
+			err = DZOAdminBases.MemberRemove(c);
+#endif
 #ifdef EXPANSIONMODGARAGE
 		else if (c.kind == "storedvehicle_retrieve")
 			err = DZOAdminGarage.Retrieve(c);
@@ -310,6 +324,8 @@ class DZOAdminService
 		r.id = c.id;
 		r.ok = err == "";
 		r.message = err;
+		if (r.ok)
+			r.message = info;
 		m_Results.Insert(r);
 		m_Done.Set(c.id, r);
 		m_DoneOrder.Insert(c.id);
@@ -318,7 +334,7 @@ class DZOAdminService
 			m_Done.Remove(m_DoneOrder.Get(0));
 			m_DoneOrder.RemoveOrdered(0);
 		}
-		Print("[DZOAdmin] " + c.kind + " " + c.id + ": " + err);
+		Print("[DZOAdmin] " + c.kind + " " + c.id + ": " + r.message);
 	}
 }
 
