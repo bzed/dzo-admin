@@ -333,7 +333,15 @@ class DZOAdminBases
 		DayZCreature c = DayZCreature.Cast(e);
 		if (c)
 			return !c.IsAlive();
-		return true;
+		// An item a player picked up (or put into a vehicle or a container) after the destroy started is no
+		// longer in the world on its own: it is not deleted out of their hands. A codelock on the door of a map
+		// building is the one attachment the destroy takes.
+		EntityAI parent = e.GetHierarchyParent();
+		if (!parent)
+			return true;
+		if (DigitalCodeLock.Cast(e) && BuildingBase.Cast(parent))
+			return true;
+		return false;
 	}
 
 	// Remove deletes one target. A codelock on the door of a map building is unlocked and dropped first, so
