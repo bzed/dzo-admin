@@ -35,19 +35,28 @@ class DZOAdminFlags
 		return "f" + f.GetType() + "@" + x.ToString() + "," + z.ToString();
 	}
 
+	// FindFlag is the flag dzo names by its marker id (FlagId), or null.
+	static TerritoryFlag FindFlag(string id)
+	{
+		if (id == "")
+			return null;
+		foreach (TerritoryFlag f : DZOAdminRegistry.s_Flags)
+		{
+			if (f && FlagId(f) == id)
+				return f;
+		}
+		return null;
+	}
+
 	// Raise puts the flag to the top of its pole and fills its refresher time, as a player does with a new flag.
 	static string Raise(DZOAdminCommand c)
 	{
-		foreach (TerritoryFlag f : DZOAdminRegistry.s_Flags)
-		{
-			if (f && FlagId(f) == c.flag)
-			{
-				f.AddRefresherTime01(1);
-				f.AnimateFlag(1 - f.GetRefresherTime01());
-				return "";
-			}
-		}
-		return "flag not found";
+		TerritoryFlag f = FindFlag(c.flag);
+		if (!f)
+			return "flag not found";
+		f.AddRefresherTime01(1);
+		f.AnimateFlag(1 - f.GetRefresherTime01());
+		return "";
 	}
 
 	// Layer defines a layer once per call, so that /layers lists it for the roles that see its markers.
@@ -95,12 +104,27 @@ class DZOAdminFlags
 				m.ttl = f.m_RefresherTimeRemaining;
 			else
 				Prop(m, "refresher", "expired");
+			// The radius of the flag's base actions (a territory's size, else the refresher radius) and how
+			// many objects a running base_destroy still has to delete (absent when none runs).
+			Prop(m, "radius", "" + Math.Round(DZOAdminBases.Radius(f)));
+			int left = DZOAdminBases.Remaining(FlagId(f));
+			if (left >= 0)
+				Prop(m, "destroying", "" + left);
 #ifdef EXPANSIONMODBASEBUILDING
 			if (f.HasExpansionTerritoryInformation() && f.GetTerritory() && f.GetTerritory().GetTerritoryName() != "")
 			{
 				ExpansionTerritory territory = f.GetTerritory();
 				string name = territory.GetTerritoryName();
 				Prop(m, "territory", name);
+				Prop(m, "territory_id", "" + territory.GetTerritoryID());
+				// One prop per member: the BI GUID and the rank (neither has a space), then the name. dzo shows
+				// them in the base panel and edits them with territory_member_add/remove.
+				foreach (ExpansionTerritoryMember member : territory.GetTerritoryMembers())
+				{
+					if (!member)
+						continue;
+					Prop(m, "member", member.GetID() + " " + member.GetRank() + " " + member.GetName());
+				}
 				// The owner of the territory: the BI GUID of that player (the hashed Steam ID, as the garage
 				// reports it) and the name of that member. dzo shows the owner instead of the builder.
 				string ownerID = territory.GetOwnerID();
