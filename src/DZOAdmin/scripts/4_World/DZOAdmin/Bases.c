@@ -175,6 +175,14 @@ class DZOAdminBases
 
 #endif
 
+	// PlayerLock reports whether a codelock is one a player placed. The lock of a bunker of the map
+	// (DigitalCodeLock_Bunker) is a DigitalCodeLock too, but it is part of the map: the charge and the destroy
+	// leave it alone.
+	static bool PlayerLock(DigitalCodeLock lock)
+	{
+		return lock && !DigitalCodeLock_Bunker.Cast(lock);
+	}
+
 	// ChargeLock fills the battery of one lock and reports whether the lock had one.
 	protected static bool ChargeLock(DigitalCodeLock lock)
 	{
@@ -213,6 +221,8 @@ class DZOAdminBases
 			DigitalCodeLock own = DigitalCodeLock.Cast(o);
 			if (own)
 			{
+				if (!PlayerLock(own))
+					continue;
 				if (ChargeLock(own))
 					charged++;
 				else
@@ -229,7 +239,7 @@ class DZOAdminBases
 			for (int i = 0; i < count; i++)
 			{
 				DigitalCodeLock lock = DigitalCodeLock.Cast(inv.GetAttachmentFromIndex(i));
-				if (!lock)
+				if (!lock || !PlayerLock(lock))
 					continue;
 				if (ChargeLock(lock))
 					charged++;
@@ -336,18 +346,119 @@ class DZOAdminBases
 		// An item a player picked up (or put into a vehicle or a container) after the destroy started is no
 		// longer in the world on its own: it is not deleted out of their hands. A codelock on the door of a map
 		// building is the one attachment the destroy takes.
+		// A map building is never deleted; a rebuildable house qualifies while players left something on it.
+		BuildingBase house = BuildingBase.Cast(e);
+		if (house)
+			return PlayerBuilt(house);
 		EntityAI parent = e.GetHierarchyParent();
 		if (!parent)
 			return true;
-		if (DigitalCodeLock.Cast(e) && BuildingBase.Cast(parent))
-			return true;
+		DigitalCodeLock lock = DigitalCodeLock.Cast(e);
+		if (lock && BuildingBase.Cast(parent))
+			return PlayerLock(lock);
 		return false;
+	}
+
+	// HouseParts returns the names of the parts players built on a rebuildable house (1.30): its doors,
+	// barricades, walls and windows. Cleared rubble (ConstructionPartRebuildRubble) and inverted parts
+	// (ConstructionPartRebuildInverted), which hide what the map has there, are no structure of a player: a
+	// destroy does not bring the rubble back. Returns null for a building without rebuilding parts.
+	protected static array<string> HouseParts(BuildingBase house)
+	{
+		if (!house || !house.HasRebuildingConstructionParts())
+			return null;
+		Rebuilding rebuilding = Rebuilding.Cast(house.GetConstructionBasic());
+		if (!rebuilding)
+			return null;
+		array<string> names = new array<string>;
+		map<string, ref ConstructionPart> parts = rebuilding.GetConstructionParts();
+		if (!parts)
+			return names;
+		foreach (string name, ConstructionPart part : parts)
+		{
+			if (!part || !part.IsBuilt())
+				continue;
+			if (ConstructionPartRebuildRubble.Cast(part) || ConstructionPartRebuildInverted.Cast(part))
+				continue;
+			names.Insert(name);
+		}
+		return names;
+	}
+
+	// HouseAttachments returns what players attached to a rebuildable house: codelocks and combination locks
+	// on its doors and the building materials in its slots. The bunker lock is not among them. Returns null for
+	// a building without rebuilding parts.
+	protected static array<EntityAI> HouseAttachments(BuildingBase house)
+	{
+		if (!house || !house.HasRebuildingConstructionParts())
+			return null;
+		array<EntityAI> list = new array<EntityAI>;
+		GameInventory inv = house.GetInventory();
+		if (!inv)
+			return list;
+		int count = inv.AttachmentCount();
+		for (int i = 0; i < count; i++)
+		{
+			EntityAI att = inv.GetAttachmentFromIndex(i);
+			if (!att || !ItemBase.Cast(att))
+				continue;
+			DigitalCodeLock lock = DigitalCodeLock.Cast(att);
+			if (lock && !PlayerLock(lock))
+				continue;
+			list.Insert(att);
+		}
+		return list;
+	}
+
+	// PlayerBuilt reports whether a rebuildable house still carries a part or an attachment of a player.
+	static bool PlayerBuilt(BuildingBase house)
+	{
+		array<string> parts = HouseParts(house);
+		array<EntityAI> atts = HouseAttachments(house);
+		return (parts && parts.Count() > 0) || (atts && atts.Count() > 0);
+	}
+
+	// ClearHouse takes off a rebuildable house what players left on it, and keeps the house. The attachments go
+	// first: a codelock that leaves unlocks its door (BuildingBase.EEItemDetached), and with the materials and
+	// the locks gone, tearing down a part drops nothing to the ground. Then every part a player built is
+	// destroyed the way the game destroys one (Rebuilding.DestroyPartServer, with no player, as vanilla does for
+	// the parts that rest on a destroyed one); a part that went down with another one is skipped.
+	protected static void ClearHouse(BuildingBase house)
+	{
+		array<EntityAI> atts = HouseAttachments(house);
+		if (atts)
+		{
+			foreach (EntityAI att : atts)
+			{
+				DigitalCodeLock lock = DigitalCodeLock.Cast(att);
+				if (lock)
+					lock.UnlockOnServer(house);
+				GetGame().ObjectDelete(att);
+			}
+		}
+		Rebuilding rebuilding = Rebuilding.Cast(house.GetConstructionBasic());
+		array<string> parts = HouseParts(house);
+		if (!rebuilding || !parts)
+			return;
+		foreach (string name : parts)
+		{
+			if (rebuilding.IsPartConstructed(name))
+				rebuilding.DestroyPartServer(null, name, AT_DESTROY_PART);
+		}
+		house.SetSynchDirty();
 	}
 
 	// Remove deletes one target. A codelock on the door of a map building is unlocked and dropped first, so
 	// that the door works afterwards; the dropped item goes with the same call.
 	static void Remove(Object o)
 	{
+		// A map building is never deleted: a rebuildable house loses what players left on it, and stays.
+		BuildingBase house = BuildingBase.Cast(o);
+		if (house)
+		{
+			ClearHouse(house);
+			return;
+		}
 		DigitalCodeLock lock = DigitalCodeLock.Cast(o);
 		if (lock)
 		{
@@ -365,8 +476,8 @@ class DZOAdminBases
 	}
 
 	// Sort fills the job with the targets in the order the destroy deletes them: the loose items and
-	// containers first, then the bodies, the vehicles, the parts of the base and the codelocks on the doors of
-	// a map building. The flag goes last, and deleting it deletes the Expansion territory
+	// containers first, then the bodies, the vehicles, the parts of the base, and then the rebuildable houses
+	// and the codelocks on the doors of other map buildings. The flag goes last, and deleting it deletes the Expansion territory
 	// (TerritoryFlag.EEDelete calls ExpansionTerritoryModule.Exec_DeleteTerritoryAdmin).
 	protected static void Sort(DZOAdminDestroyJob job, TerritoryFlag f, array<Object> objs)
 	{
@@ -413,13 +524,21 @@ class DZOAdminBases
 		AddAll(job, bodies);
 		AddAll(job, vehicles);
 		AddAll(job, parts);
-		// A codelock on the door of a map building is an attachment of that building; the building is kept, so
-		// the lock is collected on its own (Remove unlocks and drops it before it goes).
+		// A rebuildable house (1.30) is a target of its own: Remove takes off what players attached to it and
+		// tears down the parts they built, and keeps the house. On any other map building, a codelock on a
+		// door is an attachment of that building; the building is kept, so the lock is collected on its own
+		// (Remove unlocks and drops it before it goes). The bunker lock stays.
 		foreach (Object obj : objs)
 		{
 			BuildingBase building = BuildingBase.Cast(obj);
 			if (!building)
 				continue;
+			if (building.HasRebuildingConstructionParts())
+			{
+				if (PlayerBuilt(building))
+					job.Add(building);
+				continue;
+			}
 			GameInventory inv = building.GetInventory();
 			if (!inv)
 				continue;
@@ -427,7 +546,7 @@ class DZOAdminBases
 			for (int i = 0; i < count; i++)
 			{
 				DigitalCodeLock lock = DigitalCodeLock.Cast(inv.GetAttachmentFromIndex(i));
-				if (lock)
+				if (lock && PlayerLock(lock))
 					job.Add(lock);
 			}
 		}
