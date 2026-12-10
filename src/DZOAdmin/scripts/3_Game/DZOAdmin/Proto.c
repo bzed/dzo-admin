@@ -137,7 +137,7 @@ class DZOAdminResult
 class DZOAdminCommand
 {
 	string id;
-	string kind;       // message, teleport, player_kill, player_heal, player_fixgear, spawn_item, spawn_vehicle, vehicle_repair, vehicle_flip, vehicle_move, vehicle_delete, flag_raise, flag_charge, territory_member_add, territory_member_remove, base_destroy
+	string kind;       // message, teleport, player_kill, player_heal, player_fixgear, spawn_item, spawn_vehicle, vehicle_repair, vehicle_flip, vehicle_move, vehicle_delete, flag_raise, flag_charge, territory_member_add, territory_member_remove, base_destroy, player_group_set, player_faction_set, territory_owner_set
 	string steam_id;   // target player, "" = everyone (message), the ground at x/z (spawn_item)
 	string to_steam_id; // teleport to this player
 	string text;
@@ -156,9 +156,12 @@ class DZOAdminCommand
 	bool has_y;
 	string vehicle;    // vehicle id (vehicle_move: x/z is where it goes)
 	string flag;       // flag_raise, flag_charge, territory_member_add/remove, base_destroy: the id of the flag (the id of its marker)
-	string guid;       // territory_member_add/remove: the BI GUID of the member (the hashed Steam ID Expansion keys a member by)
+	string guid;       // territory_member_add/remove: the BI GUID of the member (the hashed Steam ID Expansion keys a member by); territory_owner_set: the BI GUID of the new owner
 	string scope;      // vehicle_repair: all, engine, parts, wheels, fluids, missing
 	bool force;        // vehicle_delete: ignored since 0.9.1, a vehicle with crew inside is never deleted
+	int group_id;      // player_group_set: the Expansion group to put the player in, -1 = none
+	string faction;    // player_faction_set: the AI faction name (West, Raiders, ...), "" = none
+	string expect;     // player_group_set, player_faction_set, territory_owner_set: the value dzo saw (group id as text, faction name, owner GUID); a different current value refuses the change
 }
 
 // One thing that happened in the game (kills, deaths, joins, building, ...). The mod numbers them with

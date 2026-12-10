@@ -326,6 +326,16 @@ class DZOAdminService
 			err = DZOAdminBases.MemberAdd(c);
 		else if (c.kind == "territory_member_remove")
 			err = DZOAdminBases.MemberRemove(c);
+		else if (c.kind == "territory_owner_set")
+			err = DZOAdminAffiliations.OwnerSet(c);
+#endif
+#ifdef EXPANSIONMODGROUPS
+		else if (c.kind == "player_group_set")
+			err = DZOAdminAffiliations.GroupSet(c);
+#endif
+#ifdef EXPANSIONMODAI
+		else if (c.kind == "player_faction_set")
+			err = DZOAdminAffiliations.FactionSet(c);
 #endif
 #ifdef EXPANSIONMODGARAGE
 		else if (c.kind == "storedvehicle_retrieve")

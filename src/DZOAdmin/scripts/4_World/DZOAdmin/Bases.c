@@ -150,7 +150,7 @@ class DZOAdminBases
 	// UpdateClients tells the online players of a territory that its members changed. Expansion's own
 	// Send_UpdateClient is private, but UpdateClient(int, PlayerIdentity) is not and sends the same RPC. A
 	// player who was just removed is told too, so that their client shows the new member list.
-	protected static void UpdateClients(ExpansionTerritory t, string extra)
+	static void UpdateClients(ExpansionTerritory t, string extra)
 	{
 		ExpansionTerritoryModule module = ExpansionTerritoryModule.s_Instance;
 		if (!module || !t)
