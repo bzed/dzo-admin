@@ -21,6 +21,23 @@ class DZOAdminPlayer
 	float shock;
 	bool alive;
 	bool unconscious;
+	string faction;      // DayZ Expansion AI: the faction name, "" when none
+	bool faction_set;    // true when the mod reports a faction (Expansion AI is loaded)
+}
+
+class DZOAdminPartyMember
+{
+	string guid;         // BI GUID (PlayerIdentity.GetId())
+	string name;
+}
+
+// A DayZ Expansion group (party).
+class DZOAdminParty
+{
+	int id;
+	string name;
+	string owner;        // BI GUID of the owner
+	ref array<ref DZOAdminPartyMember> members;
 }
 
 class DZOAdminVehicle
@@ -190,6 +207,10 @@ class DZOAdminSync
 	// The game events since the last successful sync; "feed" is in `has` when there are any.
 	ref array<ref DZOAdminFeedEvent> feed;
 	ref array<ref DZOAdminPlayer> players;
+	// DayZ Expansion groups, with every sync when Expansion Groups is loaded; "parties" is in `has`.
+	ref array<ref DZOAdminParty> parties;
+	// With the hello: the names of the registered Expansion AI factions.
+	ref array<string> factions;
 	ref array<ref DZOAdminVehicle> vehicles;
 	ref array<ref DZOAdminMarker> markers;
 	ref array<ref DZOAdminLayer> layers;

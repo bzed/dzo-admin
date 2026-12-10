@@ -204,6 +204,16 @@ class DZOAdminService
 #endif
 			// Charge and destroy work on every flag; the member kinds need an Expansion territory.
 			s.features.Insert("base_actions");
+#ifdef EXPANSIONMODGROUPS
+			s.features.Insert("expansion_groups");
+#endif
+#ifdef EXPANSIONMODAI
+			s.features.Insert("expansion_factions");
+			DZOAdminAffiliations.Factions(s.factions);
+#endif
+#ifdef EXPANSIONMODBASEBUILDING
+			s.features.Insert("territory_owner");
+#endif
 			string list = "";
 			foreach (string feature : s.features)
 				list = list + " " + feature;
@@ -216,6 +226,10 @@ class DZOAdminService
 			DZOAdminWorld.CollectPlayers(s.players);
 			m_LastPlayers = now;
 		}
+#ifdef EXPANSIONMODGROUPS
+		DZOAdminAffiliations.Parties(s.parties);
+		s.has.Insert("parties");
+#endif
 		if (m_Hello || Due(m_LastVehicles, m_Config.vehicles_s))
 		{
 			s.has.Insert("vehicles");
