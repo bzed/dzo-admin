@@ -89,6 +89,7 @@ class DZOAdminService
 	protected int m_Seq;
 	protected bool m_Hello = true;
 	protected float m_LastPlayers = -1000;
+	protected float m_LastParties = -1000;
 	protected float m_LastVehicles = -1000;
 	protected float m_LastMarkers = -1000;
 	protected float m_LastEvents = -1000;
@@ -227,8 +228,14 @@ class DZOAdminService
 			m_LastPlayers = now;
 		}
 #ifdef EXPANSIONMODGROUPS
-		DZOAdminAffiliations.Parties(s.parties);
-		s.has.Insert("parties");
+		// The groups change rarely: send them with the hello and on the players interval. dzo keeps the last
+		// list when a sync has no "parties" part.
+		if (m_Hello || Due(m_LastParties, m_Config.players_s))
+		{
+			DZOAdminAffiliations.Parties(s.parties);
+			s.has.Insert("parties");
+			m_LastParties = now;
+		}
 #endif
 		if (m_Hello || Due(m_LastVehicles, m_Config.vehicles_s))
 		{

@@ -220,7 +220,8 @@ checks run in the order below, and the first failure is the result message.
 
 `player_group_set` removes the player from the old group, adds the player to the new one as a plain member, saves
 both and tells the clients. `player_faction_set` follows COT: none calls `SetGroup(null)`, a faction sets it on
-the AI group of the player, or creates that group. Expansion saves the faction with the character, and with
+the AI group of the player, or creates that group. For a player who leads an AI group with followers, this
+changes the faction of the whole group, as Expansion and COT do; only none is refused then. Expansion saves the faction with the character, and with
 Hardline faction persistence it swaps the reputation of the player. `territory_owner_set` adds the new owner as
 a member when needed, gives the rank ADMIN (owner), sets the old owner to MEMBER, and changes the owner of the
 territory (`DZOAdmin_SetOwnerID`) and of the flag. The territory is stored with the next save of the world.

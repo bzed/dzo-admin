@@ -18,8 +18,11 @@ class DZOAdminAffiliations
 		map<int, ref ExpansionPartyData> all = module.GetAllParties();
 		if (!all)
 			return;
+		// dzo refuses a whole sync with more than 1024 parties or 256 members in one party, so cap both here.
 		foreach (int key, ExpansionPartyData data : all)
 		{
+			if (list.Count() >= 1024)
+				break;
 			if (!data)
 				continue;
 			DZOAdminParty party = new DZOAdminParty();
@@ -34,6 +37,8 @@ class DZOAdminAffiliations
 				{
 					if (!player)
 						continue;
+					if (party.members.Count() >= 256)
+						break;
 					DZOAdminPartyMember member = new DZOAdminPartyMember();
 					member.guid = player.GetID();
 					member.name = player.GetName();
