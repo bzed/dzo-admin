@@ -89,6 +89,7 @@ class DZOAdminService
 	protected int m_Seq;
 	protected bool m_Hello = true;
 	protected float m_LastPlayers = -1000;
+	protected float m_LastParties = -1000;
 	protected float m_LastVehicles = -1000;
 	protected float m_LastMarkers = -1000;
 	protected float m_LastEvents = -1000;
@@ -204,6 +205,16 @@ class DZOAdminService
 #endif
 			// Charge and destroy work on every flag; the member kinds need an Expansion territory.
 			s.features.Insert("base_actions");
+#ifdef EXPANSIONMODGROUPS
+			s.features.Insert("expansion_groups");
+#endif
+#ifdef EXPANSIONMODAI
+			s.features.Insert("expansion_factions");
+			DZOAdminAffiliations.Factions(s.factions);
+#endif
+#ifdef EXPANSIONMODBASEBUILDING
+			s.features.Insert("territory_owner");
+#endif
 			string list = "";
 			foreach (string feature : s.features)
 				list = list + " " + feature;
@@ -216,6 +227,16 @@ class DZOAdminService
 			DZOAdminWorld.CollectPlayers(s.players);
 			m_LastPlayers = now;
 		}
+#ifdef EXPANSIONMODGROUPS
+		// The groups change rarely: send them with the hello and on the players interval. dzo keeps the last
+		// list when a sync has no "parties" part.
+		if (m_Hello || Due(m_LastParties, m_Config.players_s))
+		{
+			DZOAdminAffiliations.Parties(s.parties);
+			s.has.Insert("parties");
+			m_LastParties = now;
+		}
+#endif
 		if (m_Hello || Due(m_LastVehicles, m_Config.vehicles_s))
 		{
 			s.has.Insert("vehicles");
@@ -312,6 +333,16 @@ class DZOAdminService
 			err = DZOAdminBases.MemberAdd(c);
 		else if (c.kind == "territory_member_remove")
 			err = DZOAdminBases.MemberRemove(c);
+		else if (c.kind == "territory_owner_set")
+			err = DZOAdminAffiliations.OwnerSet(c);
+#endif
+#ifdef EXPANSIONMODGROUPS
+		else if (c.kind == "player_group_set")
+			err = DZOAdminAffiliations.GroupSet(c);
+#endif
+#ifdef EXPANSIONMODAI
+		else if (c.kind == "player_faction_set")
+			err = DZOAdminAffiliations.FactionSet(c);
 #endif
 #ifdef EXPANSIONMODGARAGE
 		else if (c.kind == "storedvehicle_retrieve")

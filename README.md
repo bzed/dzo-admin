@@ -197,3 +197,31 @@ Enforce Script reminders from the boot: `proto` and `out` are reserved words
 modded (use `ItemBase`, `CarScript`, ...), and `JsonSerializer` writes bool as
 0/1, a null array as `[]` and a null object as `{}`; the sync body therefore
 lists the parts it includes in `has`.
+
+## Affiliations (hello features `expansion_groups`, `expansion_factions`, `territory_owner`, 0.11.0)
+
+The mod reports the Expansion groups and AI factions and changes them. The protocol version stays 1. Each
+feature is set only when its module is loaded (`Affiliations.c`):
+
+| feature | define | adds |
+|---|---|---|
+| `expansion_groups` | `EXPANSIONMODGROUPS` | the sync part `parties` (in `has`, sent with every sync: `id`, `name`, `owner`, `members` with `guid` and `name`), `player_group_set` |
+| `expansion_factions` | `EXPANSIONMODAI` | `faction` and `faction_set` on every player, `factions` in the hello (the registered names, sorted), `player_faction_set` |
+| `territory_owner` | `EXPANSIONMODBASEBUILDING` | `territory_owner_set` |
+
+Every command compares `expect` with the current value and runs all its checks before its first write. The
+checks run in the order below, and the first failure is the result message.
+
+| command | fields | refusals, in order |
+|---|---|---|
+| `player_group_set` | `steam_id`, `group_id` (-1 = none), `expect` (current group id as text, `-1` = none) | `player not online`, `group changed meanwhile`, `no change`, `group not found`, `the player owns their group`, `group is full` |
+| `player_faction_set` | `steam_id`, `faction` ("" = none), `expect` (current faction or "") | `player not online`, `faction changed meanwhile`, `no change`, `unknown faction`, `the player leads other group members` |
+| `territory_owner_set` | `flag`, `guid` (new owner), `expect` (current owner GUID) | `flag not found`, `flag has no territory`, `owner changed meanwhile`, `no change`, `new owner not online` |
+
+`player_group_set` removes the player from the old group, adds the player to the new one as a plain member, saves
+both and tells the clients. `player_faction_set` follows COT: none calls `SetGroup(null)`, a faction sets it on
+the AI group of the player, or creates that group. For a player who leads an AI group with followers, this
+changes the faction of the whole group, as Expansion and COT do; only none is refused then. Expansion saves the faction with the character, and with
+Hardline faction persistence it swaps the reputation of the player. `territory_owner_set` adds the new owner as
+a member when needed, gives the rank ADMIN (owner), sets the old owner to MEMBER, and changes the owner of the
+territory (`DZOAdmin_SetOwnerID`) and of the flag. The territory is stored with the next save of the world.

@@ -69,6 +69,9 @@ class DZOAdminWorld
 			d.shock = p.GetHealth("GlobalHealth", "Shock");
 			d.alive = p.IsAlive();
 			d.unconscious = p.IsUnconscious();
+#ifdef EXPANSIONMODAI
+			d.faction_set = DZOAdminAffiliations.Faction(p, d.faction);
+#endif
 			list.Insert(d);
 		}
 	}

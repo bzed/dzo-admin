@@ -21,6 +21,23 @@ class DZOAdminPlayer
 	float shock;
 	bool alive;
 	bool unconscious;
+	string faction;      // DayZ Expansion AI: the faction name, "" when none
+	bool faction_set;    // true when the mod reports a faction (Expansion AI is loaded)
+}
+
+class DZOAdminPartyMember
+{
+	string guid;         // BI GUID (PlayerIdentity.GetId())
+	string name;
+}
+
+// A DayZ Expansion group (party).
+class DZOAdminParty
+{
+	int id;
+	string name;
+	string owner;        // BI GUID of the owner
+	ref array<ref DZOAdminPartyMember> members;
 }
 
 class DZOAdminVehicle
@@ -120,7 +137,7 @@ class DZOAdminResult
 class DZOAdminCommand
 {
 	string id;
-	string kind;       // message, teleport, player_kill, player_heal, player_fixgear, spawn_item, spawn_vehicle, vehicle_repair, vehicle_flip, vehicle_move, vehicle_delete, flag_raise, flag_charge, territory_member_add, territory_member_remove, base_destroy
+	string kind;       // message, teleport, player_kill, player_heal, player_fixgear, spawn_item, spawn_vehicle, vehicle_repair, vehicle_flip, vehicle_move, vehicle_delete, flag_raise, flag_charge, territory_member_add, territory_member_remove, base_destroy, player_group_set, player_faction_set, territory_owner_set
 	string steam_id;   // target player, "" = everyone (message), the ground at x/z (spawn_item)
 	string to_steam_id; // teleport to this player
 	string text;
@@ -139,9 +156,12 @@ class DZOAdminCommand
 	bool has_y;
 	string vehicle;    // vehicle id (vehicle_move: x/z is where it goes)
 	string flag;       // flag_raise, flag_charge, territory_member_add/remove, base_destroy: the id of the flag (the id of its marker)
-	string guid;       // territory_member_add/remove: the BI GUID of the member (the hashed Steam ID Expansion keys a member by)
+	string guid;       // territory_member_add/remove: the BI GUID of the member (the hashed Steam ID Expansion keys a member by); territory_owner_set: the BI GUID of the new owner
 	string scope;      // vehicle_repair: all, engine, parts, wheels, fluids, missing
 	bool force;        // vehicle_delete: ignored since 0.9.1, a vehicle with crew inside is never deleted
+	int group_id;      // player_group_set: the Expansion group to put the player in, -1 = none
+	string faction;    // player_faction_set: the AI faction name (West, Raiders, ...), "" = none
+	string expect;     // player_group_set, player_faction_set, territory_owner_set: the value dzo saw (group id as text, faction name, owner GUID); a different current value refuses the change
 }
 
 // One thing that happened in the game (kills, deaths, joins, building, ...). The mod numbers them with
@@ -190,6 +210,10 @@ class DZOAdminSync
 	// The game events since the last successful sync; "feed" is in `has` when there are any.
 	ref array<ref DZOAdminFeedEvent> feed;
 	ref array<ref DZOAdminPlayer> players;
+	// DayZ Expansion groups, with every sync when Expansion Groups is loaded; "parties" is in `has`.
+	ref array<ref DZOAdminParty> parties;
+	// With the hello: the names of the registered Expansion AI factions.
+	ref array<string> factions;
 	ref array<ref DZOAdminVehicle> vehicles;
 	ref array<ref DZOAdminMarker> markers;
 	ref array<ref DZOAdminLayer> layers;
