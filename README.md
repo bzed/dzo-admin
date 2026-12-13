@@ -158,7 +158,15 @@ three styles, teleport, `spawn_item` (inventory, hands, ground), the refusals,
 class watch rules on items, the crew of a vehicle, and vehicle repair/delete
 work. Motorbikes (`MotorbikeScript`, which is not a `CarScript`) are reported as vehicles
 of `kind` `"motorbike"` (cars are `"car"`) and can be repaired (fuel only) and deleted; boats (`BoatScript`, also not a `CarScript`) are reported as `"boat"` the same way, and so are the boats of DayZ
-Expansion (`ExpansionBoatScript` is a `CarScript`); a boat that is spawned or moved is put on the water surface.
+Expansion (`ExpansionBoatScript` is a `CarScript`); a boat that is spawned or moved is put on the water surface (1 m above it, speed and spin kept).
+
+Since 0.11.1 `spawn_vehicle` (not boats), `vehicle_move` and `vehicle_flip` put a car, truck, motorbike or Expansion
+helicopter upright with the underside of its collision box 0.3 m above the highest surface (ground, water, road or
+roof), keeping its heading, with its linear and angular velocity cleared (move and flip). A flip keeps the vehicle's
+own height when that is already above that point. A vehicle without a collision box goes 1 m above the surface.
+A freshly spawned vehicle has no persistent id yet: its id is `n<low>.<high>` (network id) until the game assigns one,
+then `v<b1>.<b2>.<b3>.<b4>`; commands accept both. Known issue: in test runs a vanilla boat vanished a few seconds
+after a flip, and a `Truck_01` 10 to 20 s after one, with a player near; the cause is unknown.
 
 Never delete a vehicle with crew inside (0.9.1): DayZ 1.30 crashes the server a few seconds after the deletion of
 a vehicle that a player sits in. Bohemia tracks the crash as https://report.bistudio.com/issues/DZG-3111, and it
