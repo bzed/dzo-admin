@@ -627,24 +627,30 @@ class DZOAdminWorld
 
 	// Stands a vehicle upright on its wheels where it is, keeping its heading, at rest. It keeps its own height
 	// when that is above the surface (a vehicle under a roof or on a bridge stays there), and is lifted to
-	// DROP_CLEARANCE above the resting height of its collision box when it is below (a boat floats, anything else
-	// stands on the highest surface).
+	// DROP_CLEARANCE above the resting height of its collision box when it is below (anything else stands on the
+	// highest surface). A boat keeps the lift it always had (1 m above the ground, no velocity reset, as the game's
+	// own boat flip): the collision box of a boat does not give its floating height.
 	static void FlipEntity(EntityAI e)
 	{
 		vector pos = e.GetPosition();
-		float surface;
-		if (BoatScript.Cast(e))
-			surface = RestY(pos[0], pos[2]);
+		bool boat = BoatScript.Cast(e) != null;
+		if (boat)
+		{
+			pos[1] = Math.Max(pos[1], GetGame().SurfaceY(pos[0], pos[2])) + 1.0;
+		}
 		else
-			surface = TopY(pos[0], pos[2]);
-		pos[1] = Math.Max(pos[1], surface + BottomOffset(e) + DROP_CLEARANCE);
+		{
+			float surface = TopY(pos[0], pos[2]);
+			pos[1] = Math.Max(pos[1], surface + BottomOffset(e) + DROP_CLEARANCE);
+		}
 		float yaw = e.GetOrientation()[0];
 		e.SetPosition(pos);
 		e.SetOrientation(Vector(yaw, 0, 0));
 		Physics ph = e.GetPhysics();
-		if (ph)
+		if (ph && !boat)
 			ph.SetVelocity("0 0 0");
-		dBodySetAngularVelocity(e, "0 0 0");
+		if (!boat)
+			dBodySetAngularVelocity(e, "0 0 0");
 		dBodyActive(e, ActiveState.ACTIVE);
 		SyncVehicle(e);
 	}
@@ -737,16 +743,16 @@ class DZOAdminWorld
 	}
 
 	// Puts a vehicle upright on the ground at x/z, at rest, keeping its heading, with the underside of its collision
-	// box DROP_CLEARANCE above the surface. A boat floats (RestY), anything else stands on the highest surface (TopY).
+	// box DROP_CLEARANCE above the surface (TopY, the highest surface). A boat keeps its old placement, 1 m above
+	// RestY (it floats, also under a bridge): the collision box of a boat does not give its floating height.
 	// Used by VehicleMove and by the garage actions, which put a restored vehicle down the same way (DZOAdminGarage).
 	static void PlaceVehicle(EntityAI e, float x, float z)
 	{
-		float restY;
+		vector pos;
 		if (BoatScript.Cast(e))
-			restY = RestY(x, z); // floats, also under a bridge
+			pos = Vector(x, RestY(x, z) + 1.0, z);
 		else
-			restY = TopY(x, z);
-		vector pos = Vector(x, restY + BottomOffset(e) + DROP_CLEARANCE, z);
+			pos = Vector(x, TopY(x, z) + BottomOffset(e) + DROP_CLEARANCE, z);
 		float yaw = e.GetOrientation()[0];
 		e.SetPosition(pos);
 		e.SetOrientation(Vector(yaw, 0, 0));
