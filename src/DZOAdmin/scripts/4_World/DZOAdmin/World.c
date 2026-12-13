@@ -5,6 +5,10 @@
 // engine calls are server-side; every accessor is null-checked.
 class DZOAdminWorld
 {
+	// The id of the vehicle as the game stores it: "v" and the persistent id. A freshly spawned entity has the
+	// persistent id 0.0.0.0 until the game assigns one, and all fresh vehicles would share that id; such a vehicle
+	// gets "n" and its network id instead, which is unique and stable for the server session. The id of a
+	// vehicle therefore changes once, from the "n" to the "v" form (HasVehicleId accepts both).
 	static string VehicleId(EntityAI e)
 	{
 		int b1;
@@ -12,9 +16,28 @@ class DZOAdminWorld
 		int b3;
 		int b4;
 		e.GetPersistentID(b1, b2, b3, b4);
-		// The "v" keeps ids that start with a minus sign from looking like
-		// command line flags.
-		return "v" + b1.ToString() + "." + b2.ToString() + "." + b3.ToString() + "." + b4.ToString();
+		if (b1 != 0 || b2 != 0 || b3 != 0 || b4 != 0)
+		{
+			// The "v" keeps ids that start with a minus sign from looking like command line flags.
+			return "v" + b1.ToString() + "." + b2.ToString() + "." + b3.ToString() + "." + b4.ToString();
+		}
+		return NetworkVehicleId(e);
+	}
+
+	static string NetworkVehicleId(EntityAI e)
+	{
+		int low;
+		int high;
+		e.GetNetworkID(low, high);
+		return "n" + low.ToString() + "." + high.ToString();
+	}
+
+	// True when id names e: its current id, or its network id (an id dzo got before the persistent id arrived).
+	static bool HasVehicleId(EntityAI e, string id)
+	{
+		if (!e || id == "")
+			return false;
+		return id == VehicleId(e) || id == NetworkVehicleId(e);
 	}
 
 	static PlayerBase FindPlayer(string steamId)
@@ -36,7 +59,7 @@ class DZOAdminWorld
 	{
 		foreach (CarScript c : DZOAdminRegistry.s_Cars)
 		{
-			if (c && VehicleId(c) == id)
+			if (c && HasVehicleId(c, id))
 				return c;
 		}
 		return null;
@@ -388,6 +411,20 @@ class DZOAdminWorld
 		return Math.Max(RestY(x, z), GetGame().SurfaceRoadY(x, z));
 	}
 
+	// The distance from the origin of a vehicle to the underside of its collision box, upright: the origin sits this
+	// far above the surface when the box rests on it. The origin of a car is at the centre of the body, a
+	// helicopter's is somewhere else, so a fixed lift is not right for all. 1 m when the vehicle has no box.
+	static float BottomOffset(EntityAI e)
+	{
+		vector minMax[2];
+		if (!e || !e.GetCollisionBox(minMax))
+			return 1.0;
+		return -minMax[0][1];
+	}
+
+	// How far above the resting height a vehicle is dropped: it settles on its suspension from there.
+	static const float DROP_CLEARANCE = 0.3;
+
 	// The point on the ground at x/z.
 	static vector GroundAt(float x, float z)
 	{
@@ -486,7 +523,10 @@ class DZOAdminWorld
 	}
 
 	// Spawns a vehicle on the ground at x/z, the way the game's debug spawn makes it: with its parts, fuel
-	// and the tools to repair it.
+	// and the tools to repair it. A boat is created on the water. Any other vehicle is created above the
+	// surface and then set down by its collision box (PlaceVehicle, as a move does): the origin of a truck is
+	// far above the bottom of its box, so an origin height alone puts its underside into the road, and the
+	// game deletes a vehicle that falls through the world.
 	static string SpawnVehicle(DZOAdminCommand c, DZOAdminConfig cfg)
 	{
 		if (!cfg.SpawnAllowed(c.type))
@@ -500,6 +540,8 @@ class DZOAdminWorld
 			v = EntityAI.Cast(GetGame().CreateObjectEx(c.type, Vector(c.x, TopY(c.x, c.z) + 0.5, c.z), ECE_CREATEPHYSICS | ECE_UPDATEPATHGRAPH));
 		if (!v)
 			return "could not create the vehicle";
+		if (!GetGame().IsKindOf(c.type, "BoatScript"))
+			PlaceVehicle(v, c.x, c.z);
 		v.OnDebugSpawn();
 		return "";
 	}
@@ -583,14 +625,25 @@ class DZOAdminWorld
 		}
 	}
 
-	// Stands a vehicle upright on its wheels where it is, keeping its heading.
+	// Stands a vehicle upright on its wheels where it is, keeping its heading, at rest. It keeps its own height
+	// when that is above the surface (a vehicle under a roof or on a bridge stays there), and is lifted to
+	// DROP_CLEARANCE above the resting height of its collision box when it is below (a boat floats, anything else
+	// stands on the highest surface).
 	static void FlipEntity(EntityAI e)
 	{
 		vector pos = e.GetPosition();
-		pos[1] = Math.Max(pos[1], GetGame().SurfaceY(pos[0], pos[2])) + 1.0;
+		float surface;
+		if (BoatScript.Cast(e))
+			surface = RestY(pos[0], pos[2]);
+		else
+			surface = TopY(pos[0], pos[2]);
+		pos[1] = Math.Max(pos[1], surface + BottomOffset(e) + DROP_CLEARANCE);
 		float yaw = e.GetOrientation()[0];
 		e.SetPosition(pos);
 		e.SetOrientation(Vector(yaw, 0, 0));
+		Physics ph = e.GetPhysics();
+		if (ph)
+			ph.SetVelocity("0 0 0");
 		dBodySetAngularVelocity(e, "0 0 0");
 		dBodyActive(e, ActiveState.ACTIVE);
 		SyncVehicle(e);
@@ -683,9 +736,9 @@ class DZOAdminWorld
 			t.Synchronize();
 	}
 
-	// Puts a vehicle upright on the ground at x/z, at rest, keeping its heading. A boat floats (RestY),
-	// anything else stands on the highest surface (TopY). Used by VehicleMove and by the garage actions,
-	// which put a restored vehicle down the same way (DZOAdminGarage).
+	// Puts a vehicle upright on the ground at x/z, at rest, keeping its heading, with the underside of its collision
+	// box DROP_CLEARANCE above the surface. A boat floats (RestY), anything else stands on the highest surface (TopY).
+	// Used by VehicleMove and by the garage actions, which put a restored vehicle down the same way (DZOAdminGarage).
 	static void PlaceVehicle(EntityAI e, float x, float z)
 	{
 		float restY;
@@ -693,7 +746,7 @@ class DZOAdminWorld
 			restY = RestY(x, z); // floats, also under a bridge
 		else
 			restY = TopY(x, z);
-		vector pos = Vector(x, restY + 1.0, z);
+		vector pos = Vector(x, restY + BottomOffset(e) + DROP_CLEARANCE, z);
 		float yaw = e.GetOrientation()[0];
 		e.SetPosition(pos);
 		e.SetOrientation(Vector(yaw, 0, 0));
