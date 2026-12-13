@@ -11,7 +11,7 @@ class DZOAdminBikes
 	{
 		foreach (MotorbikeScript b : s_Bikes)
 		{
-			if (b && DZOAdminWorld.VehicleId(b) == id)
+			if (b && DZOAdminWorld.HasVehicleId(b, id))
 				return b;
 		}
 		return null;
