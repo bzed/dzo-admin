@@ -168,6 +168,17 @@ A freshly spawned vehicle has no persistent id yet: its id is `n<low>.<high>` (n
 then `v<b1>.<b2>.<b3>.<b4>`; commands accept both. Known issue: in test runs a vanilla boat vanished a few seconds
 after a flip, and a `Truck_01` 10 to 20 s after one, with a player near; the cause is unknown.
 
+Since 0.11.2 `player_heal` fills food and water, cures the heatstroke and stops the bleeding. After
+`GetPlayerStats().ResetAllStats()` it sets `GetStatWater()` and `GetStatEnergy()` to their maximum (5000); that call
+puts both back to their initial 600, so keeping the old values is not enough. It does not put the thermal bias back
+either, so the heatstroke stays cured: `HeatStrokePhase1..4Mdfr` activate on a bias above 0, and the bias starts
+again at its initial 0. Every other disease activates from an agent, so the healed player loses those with the
+agents. The heat buffer, the heat comfort and the blood type are still kept, and the stomach is not touched.
+
+A heal also drops a bolt that is stuck in the player to the ground, where it stays as a normal item. Vanilla drops
+the bolts only when the last bleeding source goes, so a bolt in a player who does not bleed (a bandaged wound) used
+to stay stuck. Health, blood, shock, bones, bleeding, stamina and unconsciousness are restored as before.
+
 Never delete a vehicle with crew inside (0.9.1): DayZ 1.30 crashes the server a few seconds after the deletion of
 a vehicle that a player sits in. Bohemia tracks the crash as https://report.bistudio.com/issues/DZG-3111, and it
 must be fixed in DayZ. So `vehicle_delete` answers `vehicle has crew inside` and deletes nothing while
