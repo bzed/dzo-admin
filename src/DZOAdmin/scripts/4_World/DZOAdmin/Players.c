@@ -5,8 +5,12 @@
 modded class PlayerBase
 {
 	// Heals what the game's own Cupid's bolt heals (PlayerBase.EEHitBy): every damage zone, the modifiers
-	// (diseases, broken bones), bleeding, the stats except water, energy and temperature, the agents, the
-	// stamina and unconsciousness. Food and water stay as they are: healing is not feeding.
+	// (diseases, broken bones), bleeding, the agents, the stamina and unconsciousness. Food and water it
+	// fills, where the bolt keeps them: a healed player must not starve right after. Temperature (heat
+	// buffer, heat comfort, thermal bias) and the blood type stay as they are: the temperature is the
+	// environment and the blood type is the player's identity. ResetAllStats() puts food and water back to
+	// their initial values, not to the maximum, so they are set to the maximum after it, the way the game's
+	// debug PlayerBase.ResetPlayer(set_max) does.
 	void DZOAdminHeal()
 	{
 		DamageSystem.ResetAllZones(this);
@@ -16,15 +20,13 @@ modded class PlayerBase
 		if (GetPlayerStats())
 		{
 			int bloodType = GetStatBloodType().Get();
-			float energyValue = GetStatEnergy().Get();
-			float waterValue = GetStatWater().Get();
 			float heatBuffer = GetStatHeatBuffer().Get();
 			float heatComfort = GetStatHeatComfort().Get();
 			float thermalBias = GetThermalBiasHandler().Get();
 			GetPlayerStats().ResetAllStats();
 			GetStatBloodType().Set(bloodType);
-			GetStatWater().Set(waterValue);
-			GetStatEnergy().Set(energyValue);
+			GetStatWater().Set(GetStatWater().GetMax());
+			GetStatEnergy().Set(GetStatEnergy().GetMax());
 			GetStatHeatBuffer().Set(heatBuffer);
 			GetStatHeatComfort().Set(heatComfort);
 			GetThermalBiasHandler().Set(thermalBias);
