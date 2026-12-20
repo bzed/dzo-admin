@@ -61,6 +61,8 @@ class DZOAdminVehicle
 	int territory_id;         // DayZ Expansion: the territory of the garage (0 = none)
 	ref array<string> owners; // DayZ Expansion: the BI GUIDs of the players that may retrieve it
 	bool broken;              // DayZ Expansion: a missing entity-storage file (it can never come back)
+	bool locked;              // DayZ Expansion (feature vehicle_keys): the vehicle is locked (also forced locked)
+	bool keyed;               // DayZ Expansion (feature vehicle_keys): a key is paired to the vehicle
 	string driver;       // Steam ID of the last player in the driver's seat since the mod started, "" when none
 	string driver_name;  // that player's name when they sat down
 	float driven_ago;    // seconds since then; 0 while they sit there
@@ -137,7 +139,7 @@ class DZOAdminResult
 class DZOAdminCommand
 {
 	string id;
-	string kind;       // message, teleport, player_kill, player_heal, player_fixgear, spawn_item, spawn_vehicle, vehicle_repair, vehicle_flip, vehicle_move, vehicle_delete, flag_raise, flag_charge, territory_member_add, territory_member_remove, base_destroy, player_group_set, player_faction_set, territory_owner_set
+	string kind;       // message, teleport, player_kill, player_heal, player_fixgear, spawn_item, spawn_vehicle, vehicle_repair, vehicle_flip, vehicle_move, vehicle_delete, vehicle_uncover, vehicle_unlock, vehicle_unregister_key, flag_raise, flag_charge, territory_member_add, territory_member_remove, base_destroy, player_group_set, player_faction_set, territory_owner_set
 	string steam_id;   // target player, "" = everyone (message), the ground at x/z (spawn_item)
 	string to_steam_id; // teleport to this player
 	string text;

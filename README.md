@@ -21,6 +21,7 @@ Layout: `src/DZOAdmin/` is the PBO root (`$PBOPREFIX$` = `DZOAdmin`).
 | `4_World` | `Hooks.c` | vehicle/effect-area registries, class watch rules |
 | | `Drivers.c` | the last driver of each vehicle (`driver`, `driver_name`, `driven_ago`; hello feature `driver`) |
 | | `Garage.c` | the vehicles stored in the Expansion virtual garage (`stored`, `stored_by`, `territory_id`, `owners`, `broken`; hello feature `garage`) |
+| | `Keys.c` | the locks, keys and covers of the Expansion vehicles (`locked`, `keyed`; commands `vehicle_uncover`, `vehicle_unlock`, `vehicle_unregister_key`; hello feature `vehicle_keys`) |
 | | `Flags.c` | territory flags and Expansion territories as markers, with the class of the flag, the territory owner and one prop per member as props |
 | | `Bases.c` | the base actions of a flag: codelock batteries, the batched base destroy, and the Expansion territory members (hello feature `base_actions`) |
 | | `Rebuilt.c` | rebuilt houses and wells (layers `Rebuilt houses`, `Rebuilt wells`, with the decay time as ttl, and the class of the building as a prop) and the tunnel entrances (layer `Tunnel entrances`, another colour with a usable ladder) |
@@ -48,7 +49,7 @@ every `vehicles_s`, markers every `markers_s`, events every `events_s`); the
 first sync after a start has `"hello": true` and carries everything. The reply
 is `{"ok": true, "protocol": 1, "commands": [...]}`. Commands: `message`,
 `teleport`, `spawn_item`, `spawn_vehicle`, `vehicle_repair`, `vehicle_flip`, `vehicle_move`, `vehicle_delete`,
-`storedvehicle_retrieve`, `storedvehicle_move`, `flag_raise`, `flag_charge`, `territory_member_add`,
+`vehicle_uncover`, `vehicle_unlock`, `vehicle_unregister_key`, `storedvehicle_retrieve`, `storedvehicle_move`, `flag_raise`, `flag_charge`, `territory_member_add`,
 `territory_member_remove`; the field list is `DZOAdminCommand` in `Proto.c`. A command id the mod has already executed is
 answered from memory, not executed again.
 
@@ -70,6 +71,26 @@ stands at there and tell the clients where it now is
 its entry keeps, without snapping it to the surface, so the height has to be
 the ground's, and a move of a vehicle nobody sits in does not reach the
 clients by itself.
+
+DayZ Expansion vehicles with the Vehicles module (hello feature `vehicle_keys`)
+report two more fields in the vehicles part: `locked` (the vehicle is locked,
+forced locks included) and `keyed` (a key is paired to it). Both are false for
+a vehicle without an Expansion lock, and for covered and stored vehicles. Three
+commands act on them, all with the field `vehicle` (the vehicle's id); without
+Expansion Vehicles they answer `unknown command kind`:
+
+- `vehicle_unlock` opens a locked vehicle. The key still locks it again.
+  Errors: `vehicle not found`, `the vehicle has no Expansion lock`,
+  `the vehicle is not locked`.
+- `vehicle_unregister_key` unpairs the key: the key no longer opens the
+  vehicle, the lock goes and the owner is reset. Errors: `vehicle not found`,
+  `the vehicle has no Expansion lock`, `the vehicle has no key`.
+- `vehicle_uncover` takes the cover off a covered vehicle (`vehicle` is the id
+  the cover has in the vehicles part). The vehicle appears at the place of the
+  cover with a new id, and the result message is `uncovered as <new id>`.
+  Errors: `the vehicle is not covered`, `the cover could not be restored` (the
+  entity-storage file is missing, or the vehicle's mod is not loaded; the cover
+  stays).
 
 ## Event feed
 
