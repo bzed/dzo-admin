@@ -203,6 +203,9 @@ class DZOAdminService
 #ifdef EXPANSIONMODGARAGE
 			s.features.Insert("garage");
 #endif
+#ifdef EXPANSIONMODVEHICLE
+			s.features.Insert("vehicle_keys");
+#endif
 			// Charge and destroy work on every flag; the member kinds need an Expansion territory.
 			s.features.Insert("base_actions");
 #ifdef EXPANSIONMODGROUPS
@@ -328,6 +331,14 @@ class DZOAdminService
 			err = DZOAdminBases.Charge(c, info);
 		else if (c.kind == "base_destroy")
 			err = DZOAdminBases.Destroy(c, info);
+#ifdef EXPANSIONMODVEHICLE
+		else if (c.kind == "vehicle_uncover")
+			err = DZOAdminKeys.Uncover(c, info);
+		else if (c.kind == "vehicle_unlock")
+			err = DZOAdminKeys.Unlock(c);
+		else if (c.kind == "vehicle_unregister_key")
+			err = DZOAdminKeys.UnregisterKey(c);
+#endif
 #ifdef EXPANSIONMODBASEBUILDING
 		else if (c.kind == "territory_member_add")
 			err = DZOAdminBases.MemberAdd(c);

@@ -133,6 +133,7 @@ class DZOAdminWorld
 			ExpansionVehicle ev = c.GetExpansionVehicle();
 			if (ev)
 				v.owner = ev.GetOwnerName();
+			DZOAdminKeys.Fill(c, v);
 #endif
 			DZOAdminDrivers.Fill(c, v);
 			list.Insert(v);
