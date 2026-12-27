@@ -66,18 +66,7 @@ class DZOAdminBoats
 		if (scope == "all" || scope == "engine")
 			DZOAdminWorld.RepairEntity(boat);
 		if (scope == "all" || scope == "parts" || scope == "wheels")
-		{
-			GameInventory inv = boat.GetInventory();
-			for (int i = 0; inv && i < inv.AttachmentCount(); i++)
-			{
-				EntityAI part = inv.GetAttachmentFromIndex(i);
-				if (!part)
-					continue;
-				bool wheel = part.IsKindOf("CarWheel");
-				if (scope == "all" || (scope == "wheels" && wheel) || (scope == "parts" && !wheel))
-					DZOAdminWorld.RepairEntity(part);
-			}
-		}
+			DZOAdminWorld.RepairParts(boat, scope);
 		if (scope == "all" || scope == "fluids")
 			FillFluid(boat, BoatFluid.FUEL);
 		return "";
