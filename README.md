@@ -181,6 +181,14 @@ work. Motorbikes (`MotorbikeScript`, which is not a `CarScript`) are reported as
 of `kind` `"motorbike"` (cars are `"car"`) and can be repaired (fuel only) and deleted; boats (`BoatScript`, also not a `CarScript`) are reported as `"boat"` the same way, and so are the boats of DayZ
 Expansion (`ExpansionBoatScript` is a `CarScript`); a boat that is spawned or moved is put on the water surface (1 m above it, speed and spin kept).
 
+Since 0.13.0 the mod reports the airdrops of DayZ Expansion (missions module) on the map: the layer `Airdrop
+targets` holds the place where the crate of a plane comes down, with the icon and the colour of the flare of the
+airdrops of Deer Isle, for as long as the plane has not dropped it. Expansion keeps the planes only on the clients
+of the animated plane, so the mod keeps the planes of the server itself and takes a plane out of its list when the
+plane is deleted. The plane, the flare and the crates themselves need nothing here: dzo's class watch rules show
+them. The marker and the layer of that place are for operators, as dzo's rules for the airdrop layers are; a site
+rule for the layer with another visibility decides it.
+
 Since 0.13.0 a repair of the scope `parts` or `all` also fills every battery that the vehicle carries to full, after
 it repaired the health of the battery: the game lowers the energy a battery stores with its damage, so the charge
 comes last. The scope `wheels` leaves the batteries as they are, because a battery is no wheel. Every battery of a
