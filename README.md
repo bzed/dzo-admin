@@ -189,6 +189,12 @@ plane is deleted. The plane, the flare and the crates themselves need nothing he
 them. The marker and the layer of that place are for operators, as dzo's rules for the airdrop layers are; a site
 rule for the layer with another visibility decides it.
 
+Since 0.13.0 `spawn_vehicle` raises a short lifetime: types.xml gives most vehicle classes a few seconds, and the
+economy deletes such an object once its cleanup runs, which needs a connected player, so a vehicle that an admin
+spawned was gone a few seconds later while players were online. A class whose lifetime in types.xml is shorter than
+a day (86400 seconds) now gets that day; a longer lifetime stays as it is, so a server that gives its vehicles 45
+days keeps them.
+
 Since 0.13.0 a repair of the scope `parts` or `all` also fills every battery that the vehicle carries to full, after
 it repaired the health of the battery: the game lowers the energy a battery stores with its damage, so the charge
 comes last. The scope `wheels` leaves the batteries as they are, because a battery is no wheel. Every battery of a

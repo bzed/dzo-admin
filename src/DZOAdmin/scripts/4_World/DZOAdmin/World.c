@@ -544,6 +544,16 @@ class DZOAdminWorld
 		if (!GetGame().IsKindOf(c.type, "BoatScript"))
 			PlaceVehicle(v, c.x, c.z);
 		v.OnDebugSpawn();
+		// A vehicle that an admin spawns is no loot of the economy: types.xml gives most classes a few seconds of
+		// lifetime, and the economy deletes such an object once its cleanup runs, which needs a connected player.
+		// The lifetime of the class comes from types.xml (EntityAI.GetLifetimeMax: "default is from DB") and the
+		// object has it already. Only a shorter one is raised to a day: a server that gives its vehicles a longer
+		// lifetime keeps that one.
+		if (v.GetLifetimeMax() < 86400)
+		{
+			v.SetLifetimeMax(86400);
+			v.SetLifetime(86400);
+		}
 		return "";
 	}
 
