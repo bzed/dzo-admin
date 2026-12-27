@@ -260,6 +260,9 @@ class DZOAdminService
 			DZOAdminFlags.Collect(s.markers, s.layers);
 			DZOAdminRebuilt.Collect(s.markers, s.layers);
 			DZOAdminSandstorm.Collect(s.markers, s.layers);
+#ifdef EXPANSIONMODMISSIONS
+			DZOAdminAirdrops.Collect(s.markers, s.layers);
+#endif
 			m_LastMarkers = now;
 		}
 		if (m_Hello || Due(m_LastEvents, m_Config.events_s))

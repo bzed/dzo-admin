@@ -181,6 +181,28 @@ work. Motorbikes (`MotorbikeScript`, which is not a `CarScript`) are reported as
 of `kind` `"motorbike"` (cars are `"car"`) and can be repaired (fuel only) and deleted; boats (`BoatScript`, also not a `CarScript`) are reported as `"boat"` the same way, and so are the boats of DayZ
 Expansion (`ExpansionBoatScript` is a `CarScript`); a boat that is spawned or moved is put on the water surface (1 m above it, speed and spin kept).
 
+Since 0.13.0 the mod reports the airdrops of DayZ Expansion (missions module) on the map: the layer `Airdrop
+targets` holds the place where the crate of a plane comes down, with the icon and the colour of the flare of the
+airdrops of Deer Isle, for as long as the plane has not dropped it. Expansion keeps the planes only on the clients
+of the animated plane, so the mod keeps the planes of the server itself and takes a plane out of its list when the
+plane is deleted. The plane, the flare and the crates themselves need nothing here: dzo's class watch rules show
+them. The marker and the layer of that place are for operators, as dzo's rules for the airdrop layers are; a site
+rule for the layer with another visibility decides it.
+
+Since 0.13.0 `spawn_vehicle` raises a short lifetime: types.xml gives most vehicle classes a few seconds, and the
+economy deletes such an object once its cleanup runs, which needs a connected player, so a vehicle that an admin
+spawned was gone a few seconds later while players were online. A class whose lifetime in types.xml is shorter than
+a day (86400 seconds) now gets that day; a longer lifetime stays as it is, so a server that gives its vehicles 45
+days keeps them.
+
+Since 0.13.0 a repair of the scope `parts` or `all` also fills every battery that the vehicle carries to full, after
+it repaired the health of the battery: the game lowers the energy a battery stores with its damage, so the charge
+comes last. The scope `wheels` leaves the batteries as they are, because a battery is no wheel. Every battery of a
+vehicle is a `VehicleBattery` (`CarBattery`, `TruckBattery`, `AircraftBattery`, and the batteries of the Expansion
+vehicles), and no other attachment of a vehicle carries energy.
+The mod finds them with `VehicleBattery.Cast`, not with `IsKindOf("VehicleBattery")`: the config has no class of that
+name, only the scripts have one, so `IsKindOf` is false for every battery.
+
 Since 0.11.1 `spawn_vehicle` (not boats), `vehicle_move` and `vehicle_flip` put a car, truck, motorbike or Expansion
 helicopter upright with the underside of its collision box 0.3 m above the highest surface (ground, water, road or
 roof), keeping its heading, with its linear and angular velocity cleared (move and flip). A flip keeps the vehicle's

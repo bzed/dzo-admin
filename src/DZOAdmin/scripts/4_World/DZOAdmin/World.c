@@ -544,6 +544,16 @@ class DZOAdminWorld
 		if (!GetGame().IsKindOf(c.type, "BoatScript"))
 			PlaceVehicle(v, c.x, c.z);
 		v.OnDebugSpawn();
+		// A vehicle that an admin spawns is no loot of the economy: types.xml gives most classes a few seconds of
+		// lifetime, and the economy deletes such an object once its cleanup runs, which needs a connected player.
+		// The lifetime of the class comes from types.xml (EntityAI.GetLifetimeMax: "default is from DB") and the
+		// object has it already. Only a shorter one is raised to a day: a server that gives its vehicles a longer
+		// lifetime keeps that one.
+		if (v.GetLifetimeMax() < 86400)
+		{
+			v.SetLifetimeMax(86400);
+			v.SetLifetime(86400);
+		}
 		return "";
 	}
 
@@ -554,6 +564,42 @@ class DZOAdminWorld
 		e.SetHealthMax("", "");
 		foreach (string z : zones)
 			e.SetHealthMax(z, "");
+	}
+
+	// ChargeBattery fills one battery of a vehicle to full, as ChargeLock (Bases.c) does with the battery of a
+	// codelock. It must run after RepairEntity: the game lowers the energy a battery stores with its damage, so
+	// a charge before the repair would stay below full. Only a VehicleBattery carries the energy of a vehicle:
+	// CarBattery, TruckBattery, AircraftBattery, and the vehicles of DayZ Expansion carry the vanilla ones.
+	// The cast decides, not IsKindOf: the config has no class named VehicleBattery, only the scripts have one,
+	// so IsKindOf("VehicleBattery") is false for every battery.
+	protected static void ChargeBattery(EntityAI part)
+	{
+		VehicleBattery battery = VehicleBattery.Cast(part);
+		if (!battery)
+			return;
+		ComponentEnergyManager em = battery.GetCompEM();
+		if (!em)
+			return;
+		em.SetEnergy0To1(1);
+		battery.SetSynchDirty();
+	}
+
+	// RepairParts repairs the attached parts of a vehicle that the scope names, and fills the batteries among
+	// them afterwards. The scopes are those of VehicleRepair: all, parts (everything but a wheel) and wheels.
+	static void RepairParts(EntityAI vehicle, string scope)
+	{
+		GameInventory inv = vehicle.GetInventory();
+		for (int i = 0; inv && i < inv.AttachmentCount(); i++)
+		{
+			EntityAI part = inv.GetAttachmentFromIndex(i);
+			if (!part)
+				continue;
+			bool wheel = part.IsKindOf("CarWheel");
+			if (!(scope == "all" || (scope == "wheels" && wheel) || (scope == "parts" && !wheel)))
+				continue;
+			RepairEntity(part);
+			ChargeBattery(part);
+		}
 	}
 
 	// Fits parts into the slots that are empty. A vehicle of the same class is created out of sight and
@@ -684,18 +730,7 @@ class DZOAdminWorld
 		if (scope == "all" || scope == "engine")
 			RepairEntity(car);
 		if (scope == "all" || scope == "parts" || scope == "wheels")
-		{
-			GameInventory inv = car.GetInventory();
-			for (int i = 0; inv && i < inv.AttachmentCount(); i++)
-			{
-				EntityAI part = inv.GetAttachmentFromIndex(i);
-				if (!part)
-					continue;
-				bool wheel = part.IsKindOf("CarWheel");
-				if (scope == "all" || (scope == "wheels" && wheel) || (scope == "parts" && !wheel))
-					RepairEntity(part);
-			}
-		}
+			RepairParts(car, scope);
 		if (scope == "all" || scope == "fluids")
 		{
 			FillFluid(car, CarFluid.FUEL);
