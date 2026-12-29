@@ -36,6 +36,7 @@ class DZOAdminBikes
 			v.fuel = b.GetFluidFraction(MotorbikeFluid.FUEL);
 			v.ruined = b.IsRuined();
 			v.engine = b.EngineIsOn();
+			v.underground = DZOAdminWorld.IsUnderground(b);
 			v.occupants = new array<string>;
 			for (int i = 0; i < b.CrewSize(); i++)
 			{

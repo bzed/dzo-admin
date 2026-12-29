@@ -38,6 +38,7 @@ class DZOAdminBoats
 			v.fuel = b.GetFluidFraction(BoatFluid.FUEL);
 			v.ruined = b.IsRuined();
 			v.engine = b.EngineIsOn();
+			v.underground = DZOAdminWorld.IsUnderground(b);
 			v.occupants = new array<string>;
 			for (int i = 0; i < b.CrewSize(); i++)
 			{

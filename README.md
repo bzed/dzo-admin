@@ -203,6 +203,28 @@ vehicles), and no other attachment of a vehicle carries energy.
 The mod finds them with `VehicleBattery.Cast`, not with `IsKindOf("VehicleBattery")`: the config has no class of that
 name, only the scripts have one, so `IsKindOf` is false for every battery.
 
+Since 0.13.1 every vehicle of the vehicles part reports `underground` (true when the vehicle sits more than 0.5 m
+below the ground at its x/z; false for a vehicle on the ground, under a bridge or under a roof, which is below the
+road above it but not below the terrain). dzo uses it to warn about vehicles that are under the map.
+
+Since 0.13.1 `vehicle_flip` keeps a vehicle under a bridge or a roof where it is: only a vehicle that is under the
+map (`underground`, more than 0.5 m below the terrain) is lifted to the highest surface over its x/z (`TopY`: ground,
+water, road, rock or roof), and any other vehicle checks the roadway directly beneath it (`SurfaceRoadY3D` with
+`RoadSurfaceDetection.UNDER`) instead. Before that, a flip lifted every vehicle to the highest surface, which put a
+vehicle parked under a bridge onto the bridge. (`vehicle_move` still places on `TopY` at the target x/z.) A boat is
+now lifted to the water surface it floats on (`RestY` + 1 m, not just the seabed `SurfaceY` under it), which also
+stopped the vanilla `Boat_01` from vanishing after a flip in client tests. The lift of a vehicle now clamps its bottom
+offset at 0: wheeled vehicles (ATVs, bicycles, motorbikes, cars) have their origin at the wheel contact plane while
+their chassis collision box starts above 0, and an unclamped negative offset subtracted from the drop clearance.
+
+Since 0.13.1 a motorbike or a bicycle that `vehicle_flip` or `vehicle_move` stands up while nobody sits on it is put
+on its kickstand. Setting the pose alone was not enough: the game kept the fallen state (`Motorbike.IsFallen()`), and a
+light bicycle such as `Old_Bike` lay down again. A fallen bike is therefore picked up (`Motorbike.PickUp()`, which
+clears the state), its velocity and angular velocity are cleared again after that pick-up, and the kickstand is set
+(`SetKickstand(1.0)`). A bike with crew inside is left alone. A light bicycle that a move or a flip sets down on a
+hillside can still lie down while it settles (the kickstand is set before it touches the ground), so the mod looks at
+the bike again 2 seconds later (`BIKE_SETTLE_MS`) and picks it up then.
+
 Since 0.11.1 `spawn_vehicle` (not boats), `vehicle_move` and `vehicle_flip` put a car, truck, motorbike or Expansion
 helicopter upright with the underside of its collision box 0.3 m above the highest surface (ground, water, road or
 roof), keeping its heading, with its linear and angular velocity cleared (move and flip). A flip keeps the vehicle's

@@ -122,6 +122,7 @@ class DZOAdminWorld
 			v.fuel = c.GetFluidFraction(CarFluid.FUEL);
 			v.ruined = c.IsRuined();
 			v.engine = c.EngineIsOn();
+			v.underground = IsUnderground(c);
 			v.occupants = new array<string>;
 			for (int i = 0; i < c.CrewSize(); i++)
 			{
@@ -412,15 +413,30 @@ class DZOAdminWorld
 		return Math.Max(RestY(x, z), GetGame().SurfaceRoadY(x, z));
 	}
 
+	// How far below the surface a vehicle has to sit before it counts as under the map. The origin of a vehicle
+	// standing on the ground is within a few centimetres of the surface, and one parked under a bridge or a roof is
+	// below the road above it but not below the ground: the plain surface decides, not TopY.
+	static const float UNDERGROUND_MARGIN = 0.5;
+
+	static bool IsUnderground(EntityAI e)
+	{
+		if (!e)
+			return false;
+		vector pos = e.GetPosition();
+		return pos[1] < GetGame().SurfaceY(pos[0], pos[2]) - UNDERGROUND_MARGIN;
+	}
+
 	// The distance from the origin of a vehicle to the underside of its collision box, upright: the origin sits this
 	// far above the surface when the box rests on it. The origin of a car is at the centre of the body, a
-	// helicopter's is somewhere else, so a fixed lift is not right for all. 1 m when the vehicle has no box.
+	// helicopter's is somewhere else, so a fixed lift is not right for all. 1 m when the vehicle has no box. A box
+	// that reaches to the origin or above it (a flipped vehicle reports one) gives no lift: a negative offset would
+	// put the vehicle into the ground, so it is clamped at 0 like the lock offset in Keys.c.
 	static float BottomOffset(EntityAI e)
 	{
 		vector minMax[2];
 		if (!e || !e.GetCollisionBox(minMax))
 			return 1.0;
-		return -minMax[0][1];
+		return Math.Max(0.0, -minMax[0][1]);
 	}
 
 	// How far above the resting height a vehicle is dropped: it settles on its suspension from there.
@@ -672,22 +688,34 @@ class DZOAdminWorld
 		}
 	}
 
-	// Stands a vehicle upright on its wheels where it is, keeping its heading, at rest. It keeps its own height
+	// Stands a vehicle upright where it is, keeping its heading, at rest. It keeps its own height
 	// when that is above the surface (a vehicle under a roof or on a bridge stays there), and is lifted to
 	// DROP_CLEARANCE above the resting height of its collision box when it is below (anything else stands on the
-	// highest surface). A boat keeps the lift it always had (1 m above the ground, no velocity reset, as the game's
-	// own boat flip): the collision box of a boat does not give its floating height.
+	// highest surface). A vehicle that is under the map is lifted to the plain ground under it, not to a road that
+	// another object puts above that spot. A boat keeps the lift it always had (1 m above the water it floats on, no
+	// velocity reset, as the game's own boat flip): the collision box of a boat does not give its floating height.
 	static void FlipEntity(EntityAI e)
 	{
 		vector pos = e.GetPosition();
 		bool boat = BoatScript.Cast(e) != null;
 		if (boat)
 		{
-			pos[1] = Math.Max(pos[1], GetGame().SurfaceY(pos[0], pos[2])) + 1.0;
+			pos[1] = Math.Max(pos[1], RestY(pos[0], pos[2])) + 1.0;
 		}
 		else
 		{
-			float surface = TopY(pos[0], pos[2]);
+			float surface;
+			if (IsUnderground(e))
+			{
+				surface = TopY(pos[0], pos[2]);
+			}
+			else
+			{
+				// A vehicle that settled a little below the terrain has an object above it: its height above the
+				// ground is where a road surface over it is looked for (UNDER: the underside of a bridge or a roof).
+				float from = Math.Max(pos[1], GetGame().SurfaceY(pos[0], pos[2])) + 0.5;
+				surface = Math.Max(RestY(pos[0], pos[2]), GetGame().SurfaceRoadY3D(pos[0], from, pos[2], RoadSurfaceDetection.UNDER));
+			}
 			pos[1] = Math.Max(pos[1], surface + BottomOffset(e) + DROP_CLEARANCE);
 		}
 		float yaw = e.GetOrientation()[0];
@@ -699,6 +727,52 @@ class DZOAdminWorld
 		if (!boat)
 			dBodySetAngularVelocity(e, "0 0 0");
 		dBodyActive(e, ActiveState.ACTIVE);
+		SettleBike(e);
+		SyncVehicle(e);
+	}
+
+	// Puts an unoccupied motorbike or bicycle on its kickstand so that it stays where a flip or a move put it. A bike
+	// on its side keeps its fallen state when only its pose is set (Motorbike.IsFallen stays true, and a light
+	// bicycle simply lies down again), so a fallen one is picked up first, which clears that state. Picking up a light
+	// bicycle can leave it spinning: the velocities are cleared again afterwards. A bike someone sits on is left
+	// alone: the kickstand of a bike with crew is the rider's business.
+	protected static void StandBike(EntityAI e)
+	{
+		Motorbike bike = Motorbike.Cast(e);
+		if (!bike || bike.HasCrew())
+			return;
+		if (bike.IsFallen())
+		{
+			bike.PickUp();
+			Physics ph = bike.GetPhysics();
+			if (ph)
+				ph.SetVelocity("0 0 0");
+			dBodySetAngularVelocity(bike, "0 0 0");
+		}
+		bike.SetKickstand(1.0);
+	}
+
+	// How long after a placement a bike is looked at again: it settles on its suspension for a moment, and on a slope
+	// a light bicycle can end up lying on its side while it does (the probe saw one lie down after a move and stay
+	// down), which the kickstand set at the moment of the placement cannot prevent.
+	static const int BIKE_SETTLE_MS = 2000;
+
+	// SettleBike stands a bike up now and comes back to it once it has settled: the second look picks up a bike that
+	// fell over in between. Any other vehicle, and a bike with crew, is left alone (later).
+	protected static void SettleBike(EntityAI e)
+	{
+		if (!Motorbike.Cast(e))
+			return;
+		StandBike(e);
+		GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DZOAdminWorld.StandBikeLater, BIKE_SETTLE_MS, false, e);
+	}
+
+	// StandBike after the settle time, from the game's call queue: the vehicle may be deleted by then.
+	static void StandBikeLater(EntityAI e)
+	{
+		if (!e)
+			return;
+		StandBike(e);
 		SyncVehicle(e);
 	}
 
@@ -781,7 +855,7 @@ class DZOAdminWorld
 	// Puts a vehicle upright on the ground at x/z, at rest, keeping its heading, with the underside of its collision
 	// box DROP_CLEARANCE above the surface (TopY, the highest surface). A boat keeps its old placement, 1 m above
 	// RestY (it floats, also under a bridge): the collision box of a boat does not give its floating height.
-	// Used by VehicleMove and by the garage actions, which put a restored vehicle down the same way (DZOAdminGarage).
+	// Used by SpawnVehicle and VehicleMove.
 	static void PlaceVehicle(EntityAI e, float x, float z)
 	{
 		vector pos;
@@ -797,6 +871,7 @@ class DZOAdminWorld
 			ph.SetVelocity("0 0 0");
 		dBodySetAngularVelocity(e, "0 0 0");
 		dBodyActive(e, ActiveState.ACTIVE);
+		SettleBike(e);
 		SyncVehicle(e);
 	}
 
