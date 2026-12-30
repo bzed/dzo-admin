@@ -56,6 +56,7 @@ class DZOAdminVehicle
 	ref array<string> occupants;
 	string owner;      // DayZ Expansion: the name on the key chain, when it is loaded
 	bool covered;      // DayZ Expansion: stored under a cover, only its class and place are known
+	bool underground;         // the vehicle is more than DZOAdminWorld.UNDERGROUND_MARGIN below the ground at its x/z
 	bool stored;              // DayZ Expansion: stored in the virtual garage, not in the world
 	string stored_by;         // DayZ Expansion: the BI GUID (the hashed Steam ID, PlayerIdentity.GetId()) of the player whose garage holds it
 	int territory_id;         // DayZ Expansion: the territory of the garage (0 = none)
