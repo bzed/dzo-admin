@@ -91,6 +91,11 @@ class DZOAdminService
 	protected float m_LastPlayers = -1000;
 	protected float m_LastParties = -1000;
 	protected float m_LastVehicles = -1000;
+	// A command changed a vehicle: the list goes out with the result of the command, so that dzo does not show
+	// the old one for up to vehicles_s, and once more after VEHICLES_SETTLE_S, when a moved one stands.
+	protected static const int VEHICLES_SETTLE_S = 5;
+	protected bool m_VehiclesChanged;
+	protected float m_VehiclesSettle = -1; // the tick time of the second report, -1 for none
 	protected float m_LastMarkers = -1000;
 	protected float m_LastEvents = -1000;
 
@@ -240,8 +245,14 @@ class DZOAdminService
 			m_LastParties = now;
 		}
 #endif
-		if (m_Hello || Due(m_LastVehicles, m_Config.vehicles_s))
+		if (m_VehiclesSettle >= 0 && now >= m_VehiclesSettle)
 		{
+			m_VehiclesSettle = -1;
+			m_VehiclesChanged = true;
+		}
+		if (m_Hello || m_VehiclesChanged || Due(m_LastVehicles, m_Config.vehicles_s))
+		{
+			m_VehiclesChanged = false;
 			s.has.Insert("vehicles");
 			s.vehicles = new array<ref DZOAdminVehicle>;
 			DZOAdminWorld.CollectVehicles(s.vehicles);
@@ -294,12 +305,24 @@ class DZOAdminService
 		m_Results.Clear();
 	}
 
+	// Has the vehicles reported again after a command that worked, when its kind is one of the vehicles
+	// (vehicle_*, spawn_vehicle, storedvehicle_*).
+	protected void VehiclesChanged(string kind)
+	{
+		if (!kind.Contains("vehicle"))
+			return;
+		m_VehiclesChanged = true;
+		m_VehiclesSettle = GetGame().GetTickTime() + VEHICLES_SETTLE_S;
+	}
+
 	protected void Execute(DZOAdminCommand c)
 	{
 		DZOAdminResult prior;
 		if (m_Done.Find(c.id, prior))
 		{
 			m_Results.Insert(prior);
+			if (prior.ok)
+				VehiclesChanged(c.kind); // the request with the result was lost, and the list with it
 			return;
 		}
 		string err;
@@ -371,7 +394,10 @@ class DZOAdminService
 		r.ok = err == "";
 		r.message = err;
 		if (r.ok)
+		{
 			r.message = info;
+			VehiclesChanged(c.kind);
+		}
 		m_Results.Insert(r);
 		m_Done.Set(c.id, r);
 		m_DoneOrder.Insert(c.id);

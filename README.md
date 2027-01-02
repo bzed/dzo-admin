@@ -250,6 +250,14 @@ must be fixed in DayZ. So `vehicle_delete` answers `vehicle has crew inside` and
 the car, motorbike or boat has crew. The `force` field of the command stays in the protocol for older dzo
 versions and is ignored.
 
+Since 0.13.2 `vehicle_flip`, `vehicle_move` and `spawn_vehicle` wake the physics of the vehicle before they place it,
+call `Transport.Synchronize` right after the new pose, and repeat that every 0.5 s until the vehicle is at rest (at
+least 2 s, at most 10 s; with someone at the wheel it stops after 2 s). Before that, a parked vehicle was moved in its
+sleep and synchronized once, and the clients near it could keep it at the old place.
+
+Since 0.13.2 the vehicles part goes out with the result of every vehicle command that worked, and once more 5 s later,
+not only every `vehicles_s`. Vehicles and covers that are being deleted are left out of it.
+
 Last driver (0.8.0, hello feature `driver`): the mod remembers, in RAM only, who last took the driver's seat of each
 car, motorbike and boat (`OnDriverEnter`; passengers do not count) and reports it in each vehicle as `driver` (Steam ID),
 `driver_name` and `driven_ago` (seconds; 0 while that player sits there). Nothing is stored on the vehicles, so their
