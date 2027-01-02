@@ -21,7 +21,7 @@ class DZOAdminBikes
 	{
 		foreach (MotorbikeScript b : s_Bikes)
 		{
-			if (!b)
+			if (!b || b.IsSetForDeletion())
 				continue;
 			DZOAdminVehicle v = new DZOAdminVehicle();
 			v.id = DZOAdminWorld.VehicleId(b);

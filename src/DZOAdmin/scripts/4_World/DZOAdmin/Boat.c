@@ -23,7 +23,7 @@ class DZOAdminBoats
 	{
 		foreach (BoatScript b : s_Boats)
 		{
-			if (!b)
+			if (!b || b.IsSetForDeletion())
 				continue;
 			DZOAdminVehicle v = new DZOAdminVehicle();
 			v.id = DZOAdminWorld.VehicleId(b);

@@ -103,7 +103,8 @@ class DZOAdminWorld
 	{
 		foreach (CarScript c : DZOAdminRegistry.s_Cars)
 		{
-			if (!c)
+			// A deleted vehicle stays in the registry until the end of the frame.
+			if (!c || c.IsSetForDeletion())
 				continue;
 			DZOAdminVehicle v = new DZOAdminVehicle();
 			v.id = VehicleId(c);
@@ -155,7 +156,7 @@ class DZOAdminWorld
 		foreach (ExpansionEntityStoragePlaceholder p : ExpansionEntityStoragePlaceholder.s_Expansion_AllPlaceholders)
 		{
 			ExpansionVehicleCover cover = ExpansionVehicleCover.Cast(p);
-			if (!cover || !cover.m_Expansion_NetsyncData)
+			if (!cover || cover.IsSetForDeletion() || !cover.m_Expansion_NetsyncData)
 				continue;
 			string type;
 			if (!cover.m_Expansion_NetsyncData.Get(0, type) || type == "")
@@ -719,8 +720,10 @@ class DZOAdminWorld
 			pos[1] = Math.Max(pos[1], surface + BottomOffset(e) + DROP_CLEARANCE);
 		}
 		float yaw = e.GetOrientation()[0];
+		WakeVehicle(e);
 		e.SetPosition(pos);
 		e.SetOrientation(Vector(yaw, 0, 0));
+		SyncVehicle(e);
 		Physics ph = e.GetPhysics();
 		if (ph && !boat)
 			ph.SetVelocity("0 0 0");
@@ -728,7 +731,7 @@ class DZOAdminWorld
 			dBodySetAngularVelocity(e, "0 0 0");
 		dBodyActive(e, ActiveState.ACTIVE);
 		SettleBike(e);
-		SyncVehicle(e);
+		SyncUntilRest(e);
 	}
 
 	// Puts an unoccupied motorbike or bicycle on its kickstand so that it stays where a flip or a move put it. A bike
@@ -842,6 +845,46 @@ class DZOAdminWorld
 	// the physics settling can hurt them otherwise.
 	static const int MOVE_PROTECT_MS = 3000;
 
+	// Wakes the physics of a vehicle before the server moves it. Measured with a 1.30 client: a parked (sleeping) car
+	// that was moved and synchronized once reached the client after 30 m, but not after 60 m or more; the client then
+	// kept it at the old place for good. An awake car arrived. So a vehicle is woken, placed and synchronized, as COT
+	// does it, and synchronized again until it is at rest (SyncUntilRest).
+	protected static void WakeVehicle(EntityAI e)
+	{
+		if (!dBodyIsActive(e))
+			dBodyActive(e, ActiveState.ACTIVE);
+	}
+
+	// How often and for how long a placed vehicle is synchronized again (SyncUntilRest): every SYNC_MS, at least
+	// SYNC_MIN times (it needs a moment to start dropping) and at most SYNC_MAX times.
+	static const int SYNC_MS = 500;
+	static const int SYNC_MIN = 4;
+	static const int SYNC_MAX = 20;
+	// Slower than this (m/s) a vehicle is at rest.
+	static const float SYNC_REST_SPEED = 0.05;
+
+	// Keeps telling the clients where a placed vehicle is while it drops onto the surface and settles, the last
+	// time when it is at rest. The vehicle itself is not touched, so this is safe with players inside.
+	protected static void SyncUntilRest(EntityAI e)
+	{
+		GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DZOAdminWorld.SyncStep, SYNC_MS, false, e, 1);
+	}
+
+	// One step of SyncUntilRest, from the game's call queue: the vehicle may be deleted by then. Someone at the
+	// wheel may drive off, and the simulation of a driven vehicle reaches the clients by itself.
+	static void SyncStep(EntityAI e, int step)
+	{
+		Transport t = Transport.Cast(e);
+		if (!t || t.IsSetForDeletion())
+			return;
+		t.Synchronize();
+		if (step >= SYNC_MAX)
+			return;
+		if (step >= SYNC_MIN && (t.CrewDriver() || !dBodyIsActive(t) || GetVelocity(t).Length() < SYNC_REST_SPEED))
+			return;
+		GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(DZOAdminWorld.SyncStep, SYNC_MS, false, e, step + 1);
+	}
+
 	// Tells the clients where a vehicle the server has moved now is: the simulation of a vehicle
 	// nobody sits in does not run, so a move of it reaches the clients only through this
 	// (Transport.Synchronize), not by itself.
@@ -864,15 +907,17 @@ class DZOAdminWorld
 		else
 			pos = Vector(x, TopY(x, z) + BottomOffset(e) + DROP_CLEARANCE, z);
 		float yaw = e.GetOrientation()[0];
+		WakeVehicle(e);
 		e.SetPosition(pos);
 		e.SetOrientation(Vector(yaw, 0, 0));
+		SyncVehicle(e);
 		Physics ph = e.GetPhysics();
 		if (ph)
 			ph.SetVelocity("0 0 0");
 		dBodySetAngularVelocity(e, "0 0 0");
 		dBodyActive(e, ActiveState.ACTIVE);
 		SettleBike(e);
-		SyncVehicle(e);
+		SyncUntilRest(e);
 	}
 
 	// Puts a vehicle on the ground at x/z, upright, at rest, keeping its heading. A vehicle with players
