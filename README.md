@@ -253,8 +253,9 @@ versions and is ignored.
 Since 0.13.2 `vehicle_flip`, `vehicle_move` and `spawn_vehicle` wake the physics of the vehicle before they place it,
 call `Transport.Synchronize` right after the new pose, and repeat that every 0.5 s until the vehicle is at rest (at
 least 2 s, at most 10 s; with someone at the wheel it stops after 2 s). Before that, a parked vehicle was moved in its
-sleep and synchronized once, and the clients near it could keep it at the old place. A spawned boat is not part of this:
-it is created on the water and not placed a second time.
+sleep and synchronized once, and the clients near it could keep it at the old place. A spawned `BoatScript` boat is not
+part of this: it is created on the water and not placed a second time. The boats of Expansion are cars for the game and
+are placed like cars.
 
 Since 0.13.2 the vehicles part goes out with the result of every vehicle command that worked, and once more 5 s later,
 not only every `vehicles_s`. Vehicles and covers that are being deleted are left out of it.
